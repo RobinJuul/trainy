@@ -50,6 +50,15 @@ def save(folder, login):
         raise LoginNeeded from e
     offset = dt.datetime.now().astimezone().utcoffset().total_seconds() * 1000
 
+    # --- today, or the day before while the watch has sent nothing for the new day yet
+    synced = lambda day: day.get("bodyBatteryMostRecentValue") is not None or day.get("totalSteps")
+    st = get("daily summary", lambda: g.get_stats(NOW), {})
+    if not synced(st) and not warnings:
+        before = get("daily summary", lambda: g.get_stats(ago(1)), {})
+        if synced(before):
+            st, NOW = before, ago(1)
+            TODAY -= dt.timedelta(days=1)
+
     # --- last night
     sleep, sday = {}, NOW
     for day in (NOW, ago(1)):
@@ -82,18 +91,22 @@ def save(folder, login):
             }
             break
 
-    # --- today
-    st = get("daily summary", lambda: g.get_stats(NOW), {})
+    # --- the day itself
     allday = get("body battery", lambda: g.get_all_day_stress(NOW), {})
     series, last = [], -99
     for row in allday.get("bodyBatteryValuesArray") or []:
         m = minute(row[0], offset, NOW)
         if row[2] is not None and m - last >= 6:
             series.append([m, row[2]]); last = m
-    ready = get("training readiness", lambda: g.get_training_readiness(NOW), [])
-    ready = ready[0] if ready else {}
-    status = get("training status", lambda: g.get_training_status(NOW), {})
-    ts = first_device(status.get("mostRecentTrainingStatus"), "latestTrainingStatusData")
+    for day in (NOW, ago(1)):  # a new day gets these after the first night's sleep
+        ready = (get("training readiness", lambda: g.get_training_readiness(day), []) or [{}])[0]
+        if ready.get("score") is not None:
+            break
+    for day in (NOW, ago(1)):
+        status = get("training status", lambda: g.get_training_status(day), {})
+        ts = first_device(status.get("mostRecentTrainingStatus"), "latestTrainingStatusData")
+        if ts:
+            break
     al = ts.get("acuteTrainingLoadDTO") or {}
     lb = first_device(status.get("mostRecentTrainingLoadBalance"), "metricsTrainingLoadBalanceDTOMap")
     bal = lambda k: [lb.get(f"monthlyLoad{k}"), lb.get(f"monthlyLoad{k}TargetMin"), lb.get(f"monthlyLoad{k}TargetMax")]

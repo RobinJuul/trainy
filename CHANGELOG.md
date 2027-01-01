@@ -2,6 +2,10 @@
 
 Versions follow [Semantic Versioning](https://semver.org).
 
+## [0.1.1] - 2027-01-02
+
+- **Fixed:** after midnight, Body Battery, readiness, training load and resting heart rate were empty until the watch synced. Trainy now shows the day before until then, and says so.
+
 ## [0.1.0] - 2027-01-02
 
 The first version, for Mac and Windows.
