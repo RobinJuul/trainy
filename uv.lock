@@ -384,7 +384,7 @@ wheels = [
 ]
 
 [[package]]
-name = "training-dashboard"
+name = "trainy"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [

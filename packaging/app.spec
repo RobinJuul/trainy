@@ -3,7 +3,7 @@ import importlib.metadata, pathlib, sys, tomllib
 
 root = pathlib.Path(SPECPATH).parent
 version = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))["project"]["version"]
-name = "Training Dashboard"
+name = "Trainy"
 
 # the licences of everything that gets packed in
 libraries = pathlib.Path(workpath) / "THIRD-PARTY-LICENSES.txt"
@@ -23,6 +23,6 @@ exe = EXE(PYZ(a.pure), a.scripts, exclude_binaries=True, name=name, console=Fals
           icon=str(root / "packaging" / ("icon.ico" if sys.platform == "win32" else "icon.icns")))
 files = COLLECT(exe, a.binaries, a.datas, name=name, upx=False)
 if sys.platform == "darwin":
-    BUNDLE(files, name=f"{name}.app", icon=str(root / "packaging/icon.icns"), bundle_identifier="com.robinjuul.training-dashboard",
+    BUNDLE(files, name=f"{name}.app", icon=str(root / "packaging/icon.icns"), bundle_identifier="com.robinjuul.trainy",
            version=version, info_plist={"LSMinimumSystemVersion": "13.0", "NSHighResolutionCapable": True,
                                         "NSRequiresAquaSystemAppearance": False, "LSApplicationCategoryType": "public.app-category.healthcare-fitness"})

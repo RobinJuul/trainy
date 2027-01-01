@@ -10,11 +10,11 @@ The first version, for Mac and Windows.
 
 | Your computer | File |
 |---|---|
-| Mac with an Apple chip (M1 or newer) | **Training-Dashboard-Mac-Apple-silicon.dmg** |
-| Mac with an Intel processor | **Training-Dashboard-Mac-Intel.dmg** |
-| Windows 10 or 11 | **Training-Dashboard-Windows.exe** |
+| Mac with an Apple chip (M1 or newer) | **Trainy-Mac-Apple-silicon.dmg** |
+| Mac with an Intel processor | **Trainy-Mac-Intel.dmg** |
+| Windows 10 or 11 | **Trainy-Windows.exe** |
 
-The first time you open it, your computer warns that it doesn't know the developer. The [README](https://github.com/RobinJuul/training-dashboard#install) shows what to click.
+The first time you open it, your computer warns that it doesn't know the developer. The [README](https://github.com/RobinJuul/trainy#install) shows what to click.
 
 ### What it does
 

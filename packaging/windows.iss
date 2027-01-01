@@ -2,12 +2,12 @@
 ; ISCC /DVersion=0.1.0 packaging\windows.iss
 [Setup]
 AppId={{8F0B5B0B-6C57-4C1E-9B7E-2D1C6B2E7A41}
-AppName=Training Dashboard
+AppName=Trainy
 AppVersion={#Version}
 AppPublisher=Robin Juul
-AppPublisherURL=https://github.com/RobinJuul/training-dashboard
+AppPublisherURL=https://github.com/RobinJuul/trainy
 VersionInfoVersion={#Version}
-DefaultDirName={autopf}\Training Dashboard
+DefaultDirName={autopf}\Trainy
 DisableDirPage=yes
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
@@ -15,23 +15,23 @@ ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0.17763
 SetupIconFile=icon.ico
-UninstallDisplayIcon={app}\Training Dashboard.exe
+UninstallDisplayIcon={app}\Trainy.exe
 WizardStyle=modern
 Compression=lzma2
 SolidCompression=yes
 CloseApplications=yes
 OutputDir=..\dist
-OutputBaseFilename=Training-Dashboard-Windows
+OutputBaseFilename=Trainy-Windows
 
 [InstallDelete]
 Type: filesandordirs; Name: "{app}\_internal"
 
 [Files]
-Source: "..\dist\Training Dashboard\*"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion
+Source: "..\dist\Trainy\*"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion
 
 [Icons]
-Name: "{autoprograms}\Training Dashboard"; Filename: "{app}\Training Dashboard.exe"
-Name: "{autodesktop}\Training Dashboard"; Filename: "{app}\Training Dashboard.exe"
+Name: "{autoprograms}\Trainy"; Filename: "{app}\Trainy.exe"
+Name: "{autodesktop}\Trainy"; Filename: "{app}\Trainy.exe"
 
 [Run]
-Filename: "{app}\Training Dashboard.exe"; Description: "Open Training Dashboard"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\Trainy.exe"; Description: "Open Trainy"; Flags: nowait postinstall skipifsilent

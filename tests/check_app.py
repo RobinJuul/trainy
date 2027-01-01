@@ -1,15 +1,15 @@
-"""Tests the finished app on the computer it runs on: "Training Dashboard" --check result.json
+"""Tests the finished app on the computer it runs on: "Trainy" --check result.json
 
 The first start goes through set-up with a pretend Garmin, then tries the page and its buttons.
 A second start with the same folder checks that settings were kept. Needs these set:
-TRAINING_DASHBOARD_FOLDER and GARMINTOKENS (empty folders) and TRAINING_DASHBOARD_EXAMPLE
-(a file made by tests/people.js). TRAINING_DASHBOARD_PAUSE gives time to look or take a picture.
+TRAINY_FOLDER and GARMINTOKENS (empty folders) and TRAINY_EXAMPLE
+(a file made by tests/people.js). TRAINY_PAUSE gives time to look or take a picture.
 """
 import json, os, pathlib, shutil, sys, time
 
 
 def run(app, folder, out):
-    done, pause = {}, float(os.getenv("TRAINING_DASHBOARD_PAUSE") or 0)
+    done, pause = {}, float(os.getenv("TRAINY_PAUSE") or 0)
     try:
         (second if (folder / "data.js").exists() else first)(app, folder, done, pause)
         done["finished"] = True
@@ -38,7 +38,7 @@ def tools(app):
 def first(app, folder, done, pause):
     import fetch
     from curl_cffi import requests as web
-    main, example = sys.modules["__main__"], os.environ["TRAINING_DASHBOARD_EXAMPLE"]
+    main, example = sys.modules["__main__"], os.environ["TRAINY_EXAMPLE"]
     js, until = tools(app)
     # the real way out to Garmin works from inside the packaged app
     done["garmin answers"] = web.get("https://sso.garmin.com/sso/signin", impersonate="chrome", timeout=30).status_code

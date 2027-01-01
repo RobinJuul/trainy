@@ -1,4 +1,4 @@
-"""Training Dashboard: a window that sets up your Garmin login, gets your data and shows the page.
+"""Trainy: a window that sets up your Garmin login, gets your data and shows the page.
 
 The page and the data sit in one folder on this computer and are opened straight from there.
 Only Garmin is contacted, plus GitHub when the app opens, to see if there is a newer version.
@@ -12,13 +12,13 @@ from garminconnect import (Garmin, GarminConnectAuthenticationError, GarminConne
 
 import fetch
 
-NAME = "Training Dashboard"
-REPO = "RobinJuul/training-dashboard"
+NAME = "Trainy"
+REPO = "RobinJuul/trainy"
 WINDOWS = sys.platform == "win32"
 SOURCE = pathlib.Path(getattr(sys, "_MEIPASS", pathlib.Path(__file__).parent))
 VERSION = tomllib.loads((SOURCE / "pyproject.toml").read_text(encoding="utf-8"))["project"]["version"]
 HOME = pathlib.Path.home()
-FOLDER = pathlib.Path(os.getenv("TRAINING_DASHBOARD_FOLDER") or
+FOLDER = pathlib.Path(os.getenv("TRAINY_FOLDER") or
                       ((os.getenv("LOCALAPPDATA") or HOME / "AppData/Local") if WINDOWS else HOME / "Library/Application Support")
                       / pathlib.Path(NAME))
 LOGIN = pathlib.Path(os.getenv("GARMINTOKENS") or HOME / ".garminconnect")
@@ -141,7 +141,7 @@ class App:
     def _look_for_update(self):
         try:
             r = requests.get(f"https://api.github.com/repos/{REPO}/releases/latest", timeout=15,
-                             headers={"User-Agent": "training-dashboard"})
+                             headers={"User-Agent": "trainy"})
             if r.ok and newer(r.json()["tag_name"], VERSION):
                 self._set(update=r.json()["tag_name"].lstrip("v"))
         except Exception:
@@ -190,7 +190,7 @@ def main():
     if WINDOWS and webview2_missing():
         import ctypes
         ctypes.windll.user32.MessageBoxW(0, "This app needs Microsoft Edge WebView2. The download page opens when you press OK. "
-                                            "Install it, then open Training Dashboard again.", NAME, 0x40)
+                                            "Install it, then open Trainy again.", NAME, 0x40)
         webbrowser.open("https://go.microsoft.com/fwlink/p/?LinkId=2124703")
         return
     FOLDER.mkdir(mode=0o700, parents=True, exist_ok=True)

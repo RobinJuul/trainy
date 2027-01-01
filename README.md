@@ -1,16 +1,16 @@
 <div align="center">
 
-<img src="docs/icon.png" width="128" alt="Training Dashboard icon: a 24-hour dial with a pulse line">
+<img src="docs/icon.png" width="128" alt="Trainy icon: a letter t shaped like a barbell">
 
-# Training Dashboard
+# Trainy
 
-**Turns your Garmin data into plain advice: what to improve, how, and what to change in your day.**
+**Know what to do today.** Trainy turns your Garmin data into plain advice: what to improve, how, and what to change in your day.
 
 For Mac and Windows. Your data stays on your computer.
 
-[**Mac, Apple chip**](https://github.com/RobinJuul/training-dashboard/releases/latest/download/Training-Dashboard-Mac-Apple-silicon.dmg) ·
-[**Mac, Intel**](https://github.com/RobinJuul/training-dashboard/releases/latest/download/Training-Dashboard-Mac-Intel.dmg) ·
-[**Windows**](https://github.com/RobinJuul/training-dashboard/releases/latest/download/Training-Dashboard-Windows.exe)
+[**Mac, Apple chip**](https://github.com/RobinJuul/trainy/releases/latest/download/Trainy-Mac-Apple-silicon.dmg) ·
+[**Mac, Intel**](https://github.com/RobinJuul/trainy/releases/latest/download/Trainy-Mac-Intel.dmg) ·
+[**Windows**](https://github.com/RobinJuul/trainy/releases/latest/download/Trainy-Windows.exe)
 
 </div>
 
@@ -34,7 +34,7 @@ You need a Garmin watch and a Garmin Connect account.
 **Mac** (macOS 13 or newer)
 
 1. Download the file for your Mac. Apple menu → About This Mac shows which one: "Chip: Apple M…" means Apple chip.
-2. Open it and drag Training Dashboard to Applications.
+2. Open it and drag Trainy to Applications.
 3. Open the app. The first time, macOS says it can't check the developer. Close that message, go to System Settings → Privacy & Security, scroll down and click **Open Anyway**.
 
 **Windows** (10 or 11)
@@ -50,7 +50,7 @@ The warnings appear because the app isn't registered with Apple or Microsoft, wh
 ## Use it every day
 
 1. Sync your watch with the Garmin Connect app on your phone.
-2. Open Training Dashboard. It gets your latest data by itself, and **Refresh** gets it again.
+2. Open Trainy. It gets your latest data by itself, and **Refresh** gets it again.
 
 The advice works best after about four weeks of wearing the watch at night.
 
@@ -58,7 +58,7 @@ The advice works best after about four weeks of wearing the watch at night.
 
 - Everything stays on your computer. The app only reads from Garmin, so it can't change anything in your account. It also asks GitHub if there is a newer version when it opens, and sends nothing about you.
 - Your password goes to Garmin and is not saved. The login Garmin gives back is kept in the `.garminconnect` folder in your home folder. It isn't encrypted, and anyone with that file can get into your Garmin data, so don't share it.
-- Your health data is kept in `~/Library/Application Support/Training Dashboard` on a Mac and `%LOCALAPPDATA%\Training Dashboard` on Windows.
+- Your health data is kept in `~/Library/Application Support/Trainy` on a Mac and `%LOCALAPPDATA%\Trainy` on Windows.
 - **Log out of Garmin**, at the bottom of the page, deletes the saved login and data. Do that before you remove the app, because removing it leaves them behind.
 
 ## Good to know
