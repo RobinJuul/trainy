@@ -169,9 +169,9 @@ def webview2_missing():
     return True
 
 
-def window_size():
-    """The size we like, or what fits beside the taskbar. A Mac makes it fit by itself."""
-    width, height = 1380, 920
+def window_place():
+    """The size we like, or what fits beside the taskbar, in the middle. A Mac does this by itself."""
+    place = {"width": 1380, "height": 920}
     if WINDOWS:
         import ctypes
         from ctypes import wintypes
@@ -179,9 +179,11 @@ def window_size():
         user32.SetProcessDPIAware()
         if user32.SystemParametersInfoW(0x30, 0, ctypes.byref(area), 0):  # the screen without the taskbar
             scale = user32.GetDpiForSystem() / 96
-            width = min(width, int((area.right - area.left) / scale))
-            height = min(height, int((area.bottom - area.top) / scale))
-    return width, height
+            left, top, right, bottom = (n / scale for n in (area.left, area.top, area.right, area.bottom))
+            width, height = min(1380, int(right - left)), min(920, int(bottom - top))
+            place = {"width": width, "height": height,
+                     "x": int(left + (right - left - width) / 2), "y": int(top + (bottom - top - height) / 2)}
+    return place
 
 
 def main():
@@ -195,10 +197,9 @@ def main():
     for f in (SOURCE / "page").iterdir():
         shutil.copyfile(f, FOLDER / f.name)
     app = App()
-    width, height = window_size()
     app._window = webview.create_window(
         NAME, page("index.html" if ready() else "setup.html") + ("" if ready() or not SAVED_LOGIN.exists() else "#saved"), js_api=app,
-        width=width, height=height, min_size=(380, 400), text_select=True)
+        min_size=(380, 400), **window_place(), text_select=True)
     check = sys.argv[sys.argv.index("--check") + 1] if "--check" in sys.argv else None
     if check:
         import check_app
