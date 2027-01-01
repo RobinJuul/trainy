@@ -125,8 +125,9 @@ def look(js, until, done):
     done["headline"] = js("document.querySelector('#verdict').textContent")
     done["get up"] = js("document.querySelector('#wake').value")
     done["fits the screen"] = js(
-        "screenX > -12 && screenY > -12 && screenX + innerWidth < screen.availWidth + 12 && screenY + innerHeight < screen.availHeight + 12")
-    done["window"] = js("[screenX, screenY, innerWidth, innerHeight, screen.availWidth, screen.availHeight].join(' ')")
+        "(x => x > -12 && x + innerWidth < screen.availWidth + 12)(screenX - screen.availLeft) && "
+        "(y => y > -12 && y + innerHeight < screen.availHeight + 12)(screenY - screen.availTop)")
+    done["window"] = js("[screenX, screenY, innerWidth, innerHeight, screen.availLeft, screen.availTop, screen.availWidth, screen.availHeight].join(' ')")
     done["sideways scroll"] = js("document.documentElement.scrollWidth > document.documentElement.clientWidth")
     done["updated"] = js("document.querySelector('#sync').textContent")
     done["panels"] = js("[...document.querySelectorAll('#overview .p')].filter(p => p.textContent.trim()).length")
