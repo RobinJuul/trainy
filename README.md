@@ -87,11 +87,12 @@ uv run pyinstaller --noconfirm packaging/app.spec      # build it for this compu
 - `tests/` has made-up people to try the page with, and a self-test that runs inside the finished app.
 - `film/` makes the demo video from the app's real pages, one frame at a time, with [GSAP](https://gsap.com), [Playwright](https://playwright.dev) and ffmpeg. After changing a page, run `npm install` and `npx playwright install chromium-headless-shell` in there once, then `node render.mjs`. Add `--stills 20,44` to check single moments first.
 
-### Releases
+### From idea to release
 
-1. **Develop on `main`.** Every push is built and tested on Mac and Windows. `pyproject.toml` has the number of the next release, and its section in `CHANGELOG.md` says "unreleased" and grows along the way.
-2. **Release candidates.** When there is something to try, tag it: `git tag v0.2.0-rc.1 && git push origin v0.2.0-rc.1`. GitHub publishes it as a pre-release. The downloads above and the update notice stay on the latest release.
-3. **Release.** When a candidate is good, put the date in `CHANGELOG.md`, push that and tag it `v0.2.0`. Then set the next number in `pyproject.toml` and start its section in `CHANGELOG.md`.
+1. **Issue.** Every bug and idea starts as an [issue](https://github.com/RobinJuul/trainy/issues). Leave your own health data and screenshots of it out, because everyone can read them.
+2. **Pull request.** Work on a branch like `fix/12-short-name` or `feature/12-short-name`, and write "Closes #12" in the pull request. GitHub builds and tests it on Mac and Windows, and `main` only takes what passed. It becomes one line in the history, the title of the pull request. If people will notice the change, add it to the "unreleased" section of `CHANGELOG.md`. `pyproject.toml` has the number of that release.
+3. **Release candidates.** When there is something to try, tag it: `git tag v0.2.0-rc.1 && git push origin v0.2.0-rc.1`. GitHub publishes it as a pre-release. The downloads above and the update notice stay on the latest release.
+4. **Release.** When a candidate is good, put the date in `CHANGELOG.md` with a pull request and tag it `v0.2.0`. The next pull request sets the next number in `pyproject.toml` and starts its section in `CHANGELOG.md`.
 
 To help with testing, take the newest pre-release from [Releases](https://github.com/RobinJuul/trainy/releases). It tells you when the next one is out.
 

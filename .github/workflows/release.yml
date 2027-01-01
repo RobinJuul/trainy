@@ -1,34 +1,34 @@
 # Builds the app for Mac and Windows, installs it like a person would, and tries it.
-# - Pushing to main (or running it by hand) builds and tests, and keeps the installers as
-#   workflow artifacts.
+# - A pull request is built and tested (or run it by hand), and its installers are kept as
+#   workflow artifacts. main only takes pull requests that passed, so the job names matter.
 # - A tag like v0.2.0-rc.1 also publishes a release candidate: a pre-release for testing. The
 #   download links in the README and the update notice in the app pass over it.
 # - A tag like v0.2.0 publishes the release for everyone.
 name: Release
 
 on:
+  pull_request:
   push:
     tags: ["v*.*.*"]
-    branches: [main]
-    paths-ignore: ["**.md", "docs/**", "film/**"]
   workflow_dispatch:
 
 concurrency:
   group: ${{ github.ref }}
-  cancel-in-progress: ${{ github.ref_type == 'branch' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
 
 jobs:
   app:
+    name: ${{ matrix.name }}
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { os: macos-15, file: Trainy-Mac-Apple-silicon.dmg }
-          - { os: macos-15-intel, file: Trainy-Mac-Intel.dmg }
-          - { os: windows-2025, file: Trainy-Windows.exe }
+          - { name: Mac with Apple chip, os: macos-15, file: Trainy-Mac-Apple-silicon.dmg }
+          - { name: Mac with Intel, os: macos-15-intel, file: Trainy-Mac-Intel.dmg }
+          - { name: Windows, os: windows-2025, file: Trainy-Windows.exe }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     defaults:
