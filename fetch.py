@@ -1,16 +1,16 @@
 """Pull the dashboard's data from Garmin Connect (read-only) into data.js.
 
-Uses the login saved by login.py. Nothing is sent anywhere but Garmin.
+Nothing is sent anywhere but Garmin.
 GPS positions and account ids are left out of the saved file.
 """
-import datetime as dt, json, os, sys, time
+import datetime as dt, json, os, time
 from garminconnect import Garmin, GarminConnectAuthenticationError
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-TODAY = dt.date.today()
-ago = lambda n: (TODAY - dt.timedelta(days=n)).isoformat()
-NOW = TODAY.isoformat()
 warnings = []
+
+
+class LoginNeeded(Exception):
+    """There is no saved login, or Garmin no longer accepts it."""
 
 
 def get(label, fn, default=None):
@@ -19,7 +19,6 @@ def get(label, fn, default=None):
         return fn() or default
     except Exception as e:
         warnings.append(f"{label}: {type(e).__name__}")
-        print(f"  ! {label}: {str(e)[:140]}", file=sys.stderr)
         return default
     finally:
         time.sleep(0.25)
@@ -39,16 +38,17 @@ def first_device(block, key):
     return next(iter(((block or {}).get(key) or {}).values()), {}) or {}
 
 
-def main():
+def save(folder, login):
+    """Reads everything with the login in `login` and writes `folder`/data.js."""
+    warnings.clear()
+    TODAY = dt.date.today()
+    NOW, ago = TODAY.isoformat(), lambda n: (TODAY - dt.timedelta(days=n)).isoformat()
     g = Garmin()
     try:
-        g.login(os.path.expanduser(os.getenv("GARMINTOKENS") or "~/.garminconnect"))
-    except GarminConnectAuthenticationError:
-        sys.exit("Your Garmin login has expired. Run ./install to log in again.")
-    except Exception as e:
-        sys.exit(f"Could not reach Garmin: {str(e)[:140]}")
+        g.login(str(login))
+    except GarminConnectAuthenticationError as e:
+        raise LoginNeeded from e
     offset = dt.datetime.now().astimezone().utcoffset().total_seconds() * 1000
-    print("Reading Garmin Connect...")
 
     # --- last night
     sleep, sday = {}, NOW
@@ -143,6 +143,8 @@ def main():
             w["splits"] = [[round(l.get("distance") or 0), round(l.get("duration") or 0), l.get("averageHR"), l.get("elevationGain")] for l in laps]
         acts.append(w)
 
+    if {"daily summary", "sleep history", "workouts"} <= {w.split(":")[0] for w in warnings}:
+        raise ConnectionError("Garmin stopped answering")  # keep the last good data
     data = {
         "synced": dt.datetime.now().isoformat(timespec="minutes"), "day": NOW,
         "battery": {"now": st.get("bodyBatteryMostRecentValue"), "wake": st.get("bodyBatteryAtWakeTime"),
@@ -183,13 +185,8 @@ def main():
         "age": [age.get("fitnessAge"), age.get("chronologicalAge")],
         "workouts": acts, "warnings": sorted(set(warnings)),
     }
-    path = os.path.join(HERE, "data.js")
+    path = os.path.join(folder, "data.js")
     fd = os.open(path + ".tmp", os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
     with os.fdopen(fd, "w", encoding="utf-8") as f:
         f.write("window.GARMIN = " + json.dumps(data, ensure_ascii=False, separators=(",", ":")) + ";\n")
     os.replace(path + ".tmp", path)
-    print(f"Saved {len(acts)} workouts. Body Battery {data['battery']['now']}, sleep {sleep.get('score')}, readiness {ready.get('score')}.")
-
-
-if __name__ == "__main__":
-    main()

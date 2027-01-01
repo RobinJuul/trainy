@@ -1,0 +1,132 @@
+# Builds the app for Mac and Windows, installs it like a person would, and tries it.
+# - Pushing a tag like v0.1.0 also publishes a GitHub Release with the installers and checksums.
+# - Pushing to a release/* branch (or running it by hand) only builds and tests, and keeps
+#   the installers as workflow artifacts.
+name: Release
+
+on:
+  push:
+    tags: ["v*.*.*"]
+    branches: ["release/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  app:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-15, file: Training-Dashboard-Mac-Apple-silicon.dmg }
+          - { os: macos-15-intel, file: Training-Dashboard-Mac-Intel.dmg }
+          - { os: windows-2025, file: Training-Dashboard-Windows.exe }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    env:
+      TRAINING_DASHBOARD_FOLDER: ${{ github.workspace }}/try/data
+      GARMINTOKENS: ${{ github.workspace }}/try/login
+      TRAINING_DASHBOARD_EXAMPLE: ${{ github.workspace }}/try/anna.js
+      TRAINING_DASHBOARD_PAUSE: "3"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+
+      - name: Version
+        run: |
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' pyproject.toml)
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          if [[ "$GITHUB_REF_TYPE" == tag && "$GITHUB_REF_NAME" != "v$version" ]]; then
+            echo "::error::Tag $GITHUB_REF_NAME doesn't match version $version in pyproject.toml"; exit 1
+          fi
+
+      - name: Build
+        run: |
+          uv sync --frozen --group build
+          uv run --frozen pyinstaller --noconfirm --log-level WARN packaging/app.spec
+          node tests/people.js try 2027-01-01
+
+      - name: Package for Mac
+        if: runner.os == 'macOS'
+        run: packaging/mac.sh "${{ matrix.file }}"
+
+      - name: Package for Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /Qp "/DVersion=$env:VERSION" packaging\windows.iss
+          if ($LASTEXITCODE) { exit 1 }
+
+      - name: Install and try it on Mac
+        if: runner.os == 'macOS'
+        run: |
+          hdiutil attach -quiet -mountpoint /tmp/disk "dist/${{ matrix.file }}"
+          cp -R "/tmp/disk/Training Dashboard.app" /Applications/
+          hdiutil detach -quiet /tmp/disk
+          codesign --verify --deep --strict "/Applications/Training Dashboard.app"
+          mkdir -p shots; (while sleep 2; do screencapture -x "shots/$(date +%H%M%S).png" || true; done) & camera=$!
+          for n in 1 2; do "/Applications/Training Dashboard.app/Contents/MacOS/Training Dashboard" --check "$PWD/try/$n.json"; done
+          kill $camera
+          uv run --frozen python tests/expect.py try/1.json try/2.json
+
+      - name: Install and try it on Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Start-Process "dist\${{ matrix.file }}" "/VERYSILENT /SUPPRESSMSGBOXES" -Wait
+          $app = "$env:LOCALAPPDATA\Programs\Training Dashboard\Training Dashboard.exe"
+          foreach ($f in $app, "$([Environment]::GetFolderPath('Desktop'))\Training Dashboard.lnk") { if (!(Test-Path $f)) { Write-Error "Missing $f" } }
+          New-Item -ItemType Directory -Force shots | Out-Null
+          $camera = Start-Job -ArgumentList "$PWD\shots" { param($to)
+            Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+            while ($true) { $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds; $i = New-Object Drawing.Bitmap $b.Width, $b.Height
+              [Drawing.Graphics]::FromImage($i).CopyFromScreen(0, 0, 0, 0, $i.Size); $i.Save("$to\$(Get-Date -Format HHmmss).png"); Start-Sleep 2 } }
+          foreach ($n in 1, 2) { Start-Process $app "--check `"$PWD\try\$n.json`"" -Wait }
+          Stop-Job $camera; Receive-Job $camera -ErrorAction Continue
+          $env:PYTHONUTF8 = 1
+          uv run --frozen python tests/expect.py try/1.json try/2.json
+          if ($LASTEXITCODE) { exit 1 }
+          Start-Process "$env:LOCALAPPDATA\Programs\Training Dashboard\unins000.exe" "/VERYSILENT" -Wait
+          Start-Sleep 3
+          if (Test-Path $app) { Write-Error "Still there after uninstalling" }
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pictures-${{ matrix.os }}
+          path: shots
+          retention-days: 3
+          if-no-files-found: ignore
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.file }}
+          path: dist/${{ matrix.file }}
+
+  publish:
+    needs: app
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: Training-Dashboard-*
+          path: dist
+          merge-multiple: true
+      - name: Checksums and release notes
+        run: |
+          (cd dist && sha256sum Training-Dashboard-* > SHA256SUMS && cat SHA256SUMS)
+          # The CHANGELOG section for this version, without its heading.
+          awk -v v="${GITHUB_REF_NAME#v}" '/^## \[/ { found = index($0, "[" v "]") > 0; next } found' CHANGELOG.md > notes.md
+          [[ -s notes.md ]] || { echo "::error::No CHANGELOG.md entry for $GITHUB_REF_NAME"; exit 1; }
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/* --title "Training Dashboard ${GITHUB_REF_NAME#v}" --notes-file notes.md --verify-tag

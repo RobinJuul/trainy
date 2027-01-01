@@ -1,6 +1,18 @@
+<div align="center">
+
+<img src="docs/icon.png" width="128" alt="Training Dashboard icon: a 24-hour dial with a pulse line">
+
 # Training Dashboard
 
-Turns your Garmin data into plain advice: what to improve, how, and what to change in your day. It runs on your own Mac.
+**Turns your Garmin data into plain advice: what to improve, how, and what to change in your day.**
+
+For Mac and Windows. Your data stays on your computer.
+
+[**Mac, Apple chip**](https://github.com/RobinJuul/training-dashboard/releases/latest/download/Training-Dashboard-Mac-Apple-silicon.dmg) ·
+[**Mac, Intel**](https://github.com/RobinJuul/training-dashboard/releases/latest/download/Training-Dashboard-Mac-Intel.dmg) ·
+[**Windows**](https://github.com/RobinJuul/training-dashboard/releases/latest/download/Training-Dashboard-Windows.exe)
+
+</div>
 
 ![Overview with example data](docs/overview.png)
 
@@ -17,43 +29,59 @@ The pictures show a made-up person.
 
 ## Install
 
-You need a Mac and a Garmin Connect account. Open Terminal, paste this line and press Return:
+You need a Garmin watch and a Garmin Connect account.
 
-```sh
-mkdir -p ~/training-dashboard && curl -fsSL https://github.com/RobinJuul/training-dashboard/archive/refs/heads/main.tar.gz | tar xz --strip-components=1 -C ~/training-dashboard && ~/training-dashboard/install
-```
+**Mac** (macOS 13 or newer)
 
-It asks for your Garmin email and password, and for a code if you use two-step login. Then it puts **Training Dashboard** on your desktop. If your Mac asks whether Terminal may use the Desktop folder, allow it.
+1. Download the file for your Mac. Apple menu → About This Mac shows which one: "Chip: Apple M…" means Apple chip.
+2. Open it and drag Training Dashboard to Applications.
+3. Open the app. The first time, macOS says it can't check the developer. Close that message, go to System Settings → Privacy & Security, scroll down and click **Open Anyway**.
+
+**Windows** (10 or 11)
+
+1. Download the file and open it.
+2. The first time, Windows may say it protected your PC. Click **More info**, then **Run anyway**.
+3. It installs without an administrator password and adds an icon to your desktop.
+
+The warnings appear because the app isn't registered with Apple or Microsoft, which costs money every year.
+
+**Set-up** takes about a minute: log in to Garmin, wait while it gets your data, and choose when you want to get up.
 
 ## Use it every day
 
 1. Sync your watch with the Garmin Connect app on your phone.
-2. Double-click **Training Dashboard**. It gets your latest data, then opens the page in your browser.
+2. Open Training Dashboard. It gets your latest data by itself, and **Refresh** gets it again.
 
 The advice works best after about four weeks of wearing the watch at night.
 
 ## Your data
 
-- Everything stays on your Mac. The dashboard talks only to Garmin and only reads, so it can't change anything in your account.
-- Your password goes to Garmin and is never saved. The login Garmin gives back is kept in `~/.garminconnect`, readable only by your user account but not encrypted. Anyone with that file can get into your Garmin data, so don't share it.
-- Your health data is in `data.js` in the `training-dashboard` folder. Don't share that file either.
+- Everything stays on your computer. The app only reads from Garmin, so it can't change anything in your account. It also asks GitHub if there is a newer version when it opens, and sends nothing about you.
+- Your password goes to Garmin and is not saved. The login Garmin gives back is kept in the `.garminconnect` folder in your home folder. It isn't encrypted, and anyone with that file can get into your Garmin data, so don't share it.
+- Your health data is kept in `~/Library/Application Support/Training Dashboard` on a Mac and `%LOCALAPPDATA%\Training Dashboard` on Windows.
+- **Log out of Garmin**, at the bottom of the page, deletes the saved login and data. Do that before you remove the app, because removing it leaves them behind.
 
 ## Good to know
 
-- This project is not made or supported by Garmin. It uses an unofficial library, [garminconnect](https://github.com/cyberjunky/python-garminconnect), so it can stop working if Garmin changes something.
+- This app is not made or supported by Garmin. It uses an unofficial library, [garminconnect](https://github.com/cyberjunky/python-garminconnect), so it can stop working if Garmin changes something.
 - Simpler watches don't measure everything. Missing readings are left out.
 - The plan is made for people who run and lift. Distances are in kilometres.
 - This is training guidance, not medical advice. Studies are quoted from their published summaries.
 
-## Update or remove
+## For developers
 
-To update, paste the install line again. Your login and data stay.
+You need [uv](https://docs.astral.sh/uv/).
 
-To remove it, delete the `training-dashboard` folder in your home folder and the app on your desktop. To remove the saved login too, delete `~/.garminconnect`. If you use another Garmin tool, it may share that login.
+```sh
+uv run app.py                                          # run it
+uv sync --group build                                  # once, to get the build tools
+uv run pyinstaller --noconfirm packaging/app.spec      # build it for this computer
+```
 
-## Change the advice
-
-All the rules are in `coach.js`, apart from the page itself in `index.html`. `fetch.py` gets the data.
+- `app.py` is the window, the login and the refresh. `fetch.py` reads from Garmin.
+- `page/` is what you see. All the advice is in `page/coach.js`.
+- `tests/` has made-up people to try the page with, and a self-test that runs inside the finished app.
+- To release, change the version in `pyproject.toml`, add it to `CHANGELOG.md` and push a tag like `v0.1.0`. GitHub builds, tests and publishes it.
 
 ## License
 

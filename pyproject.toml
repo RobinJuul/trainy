@@ -1,10 +1,14 @@
 [project]
 name = "training-dashboard"
-version = "1.0.0"
+version = "0.1.0"
 description = "Turns your Garmin data into daily sleep and training advice"
-requires-python = ">=3.12"
-dependencies = ["garminconnect==0.3.22"]
+requires-python = ">=3.13,<3.14"
+dependencies = ["garminconnect==0.3.22", "pywebview==6.2.1"]
+
+[dependency-groups]
+build = ["pyinstaller==6.22.3"]
 
 [tool.uv]
 package = false
 python-preference = "only-managed"
+environments = ["sys_platform == 'darwin'", "sys_platform == 'win32'"]

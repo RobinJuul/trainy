@@ -2,9 +2,10 @@
 data.js
 data.js.tmp
 
-# installed by ./install
+# made by uv and pyinstaller
 .venv/
-.tools/
+build/
+dist/
 
 __pycache__/
 .DS_Store

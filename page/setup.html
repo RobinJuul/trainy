@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Set up Training Dashboard</title>
+<style>
+:root{color-scheme:light dark;--bg:#f1f1ef;--pan:#fff;--ink:#1b1c1e;--ink2:#5f6266;--line:#e2e2de;--band:#c9cac6;--hov:#f5f5f3;--blue:#2f6bc4;--good:#2c8a4b;--off:#c9463a}
+@media(prefers-color-scheme:dark){:root{--bg:#141516;--pan:#1d1f20;--ink:#ececea;--ink2:#a3a6a9;--line:#323537;--band:#50555a;--hov:#26292b;--blue:#6b9fea;--good:#55b574;--off:#ea7266}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px 16px;background:var(--bg);color:var(--ink);font:400 15px/1.45 -apple-system,system-ui,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+main{width:100%;max-width:440px}h1{margin:0;font-size:25px;font-weight:650;line-height:1.2;letter-spacing:-.01em}h2{margin:0;font-size:15px;font-weight:600}p{margin:6px 0 0}.m{color:var(--ink2);font-size:13.5px}
+ol{display:flex;gap:6px 20px;flex-wrap:wrap;list-style:none;margin:18px 0 12px;padding:0;color:var(--ink2);font-size:13.5px}li::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:7px;background:var(--band)}li.done::before{background:var(--good)}li[aria-current]{color:var(--ink);font-weight:600}li[aria-current]::before{background:var(--blue)}
+section{background:var(--pan);border:1px solid var(--line);border-radius:10px;padding:18px 20px 20px}
+label{display:block;margin-top:14px;font-size:13.5px;color:var(--ink2)}input{display:block;width:100%;height:40px;margin-top:4px;padding:0 11px;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--band);border-radius:8px}#wake{width:9em;font-size:19px;font-weight:600}
+button{font:inherit;font-weight:600;min-height:40px;margin-top:18px;padding:0 18px;border-radius:8px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer}button:disabled{opacity:.5;cursor:default}:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.bad{color:var(--off)}.bar{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin-top:16px}.bar i{display:block;height:100%;width:35%;border-radius:3px;background:var(--blue);animation:go 1.6s ease-in-out infinite alternate}@keyframes go{to{margin-left:65%}}@media(prefers-reduced-motion:reduce){.bar i{animation:none;width:100%;opacity:.5}}
+</style>
+</head>
+<body>
+<main>
+<h1 id="title">Set up Training Dashboard</h1>
+<p class="m" id="lead">It takes about a minute. You need your Garmin Connect account.</p>
+<ol aria-label="Steps"><li id="l1" aria-current="step">Log in</li><li id="l2">Get your data</li><li id="l3">Your mornings</li></ol>
+<section id="s1"><h2>Log in to Garmin Connect</h2>
+<form id="login"><label>Email<input id="email" type="email" autocomplete="username" required></label><label>Password<input id="password" type="password" autocomplete="current-password" required></label><button>Log in</button></form>
+<form id="code" hidden><p>Garmin sent you a code by email or text message.</p><label>Code<input id="digits" inputmode="numeric" autocomplete="one-time-code" required></label><button>Continue</button></form>
+<p class="bad" id="bad" role="alert"></p>
+<p class="m" style="margin-top:14px">Your password goes only to Garmin and is not saved. Your data stays on this computer. This app is not made by Garmin.</p></section>
+<section id="s2" hidden><h2 id="doing">Getting your data from Garmin</h2><p class="m" id="more">The last 90 days of workouts and four weeks of sleep. This takes about 20 seconds.</p><div class="bar" id="bar"><i></i></div><button id="retry" hidden>Try again</button></section>
+<section id="s3" hidden><h2>When do you want to get up?</h2><p class="m" id="usual"></p><form id="done"><label>Get up at<input id="wake" type="time" step="900" required></label><p id="plan" style="margin-top:12px"></p><button>Open the dashboard</button></form></section>
+</main>
+<script src="coach.js"></script>
+<script>{
+const $=q=>document.querySelector(q),api=()=>window.pywebview.api;
+const step=n=>[1,2,3].forEach(i=>{$('#s'+i).hidden=i!=n;$('#l'+i).className=i<n?'done':'';i==n?$('#l'+i).setAttribute('aria-current','step'):$('#l'+i).removeAttribute('aria-current')});
+const wait=(form,on)=>form.querySelectorAll('input,button').forEach(x=>x.disabled=on);
+const again=location.hash=='#again';if(again){$('#title').textContent='Log in to Garmin again';$('#lead').textContent='Your login has expired. Your settings are still here.';$('ol').hidden=true}
+// step 1
+window.askCode=()=>{$('#login').hidden=true;$('#code').hidden=false;wait($('#code'),false);$('#digits').focus()};
+$('#login').onsubmit=async e=>{e.preventDefault();$('#bad').textContent='';wait($('#login'),true);const bad=await api().login($('#email').value.trim(),$('#password').value);$('#password').value=$('#digits').value='';$('#code').hidden=true;$('#login').hidden=false;wait($('#login'),false);if(bad){$('#bad').textContent=bad;$('#password').focus()}else data()};
+$('#code').onsubmit=e=>{e.preventDefault();wait($('#code'),true);api().code($('#digits').value.trim())};
+// step 2
+const data=async()=>{step(2);$('#doing').textContent='Getting your data from Garmin';$('#retry').hidden=true;$('#bar').hidden=$('#more').hidden=false;const bad=await api().first_data();if(bad=='login')return step(1);if(bad){$('#doing').textContent=bad;$('#retry').hidden=false;$('#bar').hidden=$('#more').hidden=true;return}
+if(again)return open();const s=document.createElement('script');s.src='data.js?'+Date.now();s.onload=mornings;s.onerror=open;document.body.append(s)};$('#retry').onclick=data;
+const open=()=>{location.href='index.html'};
+// step 3: the same setting as "Get up" on the overview
+const mins=v=>+v.slice(0,2)*60+ +v.slice(3),mornings=()=>{const D=window.GARMIN,{ck,hm}=coach.fmt,usual=ck(coach(D).day.usualWake),w=$('#wake'),seen=D.nights.length;step(3);$('#usual').textContent=seen?`You usually get up around ${usual}.`:'There is no sleep data yet, so this is a starting point.';w.value=usual;
+const show=()=>{if(!w.value)return $('#plan').textContent='';const d=coach(D,{wake:mins(w.value)}).day;$('#plan').textContent=`For that, be asleep by ${ck(d.bed)}. Last coffee at ${ck(d.coffee)}.`};w.oninput=show;show();
+$('#done').onsubmit=e=>{e.preventDefault();try{w.value==usual?localStorage.removeItem('wake'):localStorage.setItem('wake',w.value)}catch{}open()}};
+if(location.hash=='#saved'){const go=()=>data();window.pywebview&&api()&&api().first_data?go():addEventListener('pywebviewready',go)}
+}</script>
+</body>
+</html>

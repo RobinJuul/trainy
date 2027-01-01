@@ -1,0 +1,24 @@
+# Changelog
+
+Versions follow [Semantic Versioning](https://semver.org).
+
+## [0.1.0] - 2027-01-02
+
+The first version, for Mac and Windows.
+
+### Download
+
+| Your computer | File |
+|---|---|
+| Mac with an Apple chip (M1 or newer) | **Training-Dashboard-Mac-Apple-silicon.dmg** |
+| Mac with an Intel processor | **Training-Dashboard-Mac-Intel.dmg** |
+| Windows 10 or 11 | **Training-Dashboard-Windows.exe** |
+
+The first time you open it, your computer warns that it doesn't know the developer. The [README](https://github.com/RobinJuul/training-dashboard#install) shows what to click.
+
+### What it does
+
+- **Set-up in three steps:** log in to Garmin, get your data, choose when you want to get up.
+- **Overview:** last night's sleep, HRV, Body Battery, readiness and training load, what to improve, and a plan for the next seven days.
+- **Workouts, Sleep and Targets:** comments on every session, sleep stages through the night, and every target with the study behind it.
+- **New data every time you open it,** and a notice when there is a newer version.
