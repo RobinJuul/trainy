@@ -74,24 +74,36 @@ The advice works best after about four weeks of wearing the watch at night.
 
 ## For developers
 
-You need [uv](https://docs.astral.sh/uv/).
+You need [uv](https://docs.astral.sh/uv/), and [Node](https://nodejs.org) for the example data.
 
 ```sh
-uv run app.py                                          # run it
-uv sync --group build                                  # once, to get the build tools
-uv run pyinstaller --noconfirm packaging/app.spec      # build it for this computer
+uv run app.py                                                      # run it
+uv run --group build pyinstaller --noconfirm packaging/app.spec    # build it for this computer, into dist/
+```
+
+`app.py` uses the same data folder and Garmin login as the installed app. To keep them apart, set `TRAINY_FOLDER` and `GARMINTOKENS` to two empty folders.
+
+To see the pages with a made-up person, without a Garmin account:
+
+```sh
+node tests/people.js build/try
+cp page/* build/try/
+cp build/try/anna.js build/try/data.js     # or basic.js, or teen.js
+open build/try/index.html                  # on Windows: start build/try/index.html
 ```
 
 - `app.py` is the window, the login and the refresh. `fetch.py` reads from Garmin.
 - `page/` is what you see. All the advice is in `page/coach.js`.
-- `tests/` has made-up people to try the page with, and a self-test that runs inside the finished app.
-- `film/` makes the demo video from the app's real pages, one frame at a time, with [GSAP](https://gsap.com), [Playwright](https://playwright.dev) and ffmpeg. After changing a page, run `npm install` and `npx playwright install chromium-headless-shell` in there once, then `node render.mjs`. Add `--stills 20,44` to check single moments first.
+- `tests/` has the made-up people, and a self-test that runs inside the finished app. GitHub runs it for every pull request, and `tests/check_app.py` says how to run it yourself.
+- `packaging/` makes the Mac disk image, the Windows installer and the release notes. `.github/workflows/release.yml` puts it all together.
+- `film/` makes the demo video from the app's real pages, one frame at a time, with [GSAP](https://gsap.com), [Playwright](https://playwright.dev) and ffmpeg. The first time, run `npm install` and `npx playwright install chromium-headless-shell` in that folder. Then `node render.mjs --stills 20,44` makes pictures of single moments in `film/out/`, and `node render.mjs` makes the whole video and the animation in `docs/`.
 
-### Releases
+### From idea to release
 
-1. **Develop on `main`.** Every push is built and tested on Mac and Windows. `pyproject.toml` has the number of the next release, and its section in `CHANGELOG.md` says "unreleased" and grows along the way.
-2. **Release candidates.** When there is something to try, tag it: `git tag v0.2.0-rc.1 && git push origin v0.2.0-rc.1`. GitHub publishes it as a pre-release. The downloads above and the update notice stay on the latest release.
-3. **Release.** When a candidate is good, put the date in `CHANGELOG.md`, push that and tag it `v0.2.0`. Then set the next number in `pyproject.toml` and start its section in `CHANGELOG.md`.
+1. **Issue.** Every bug and idea starts as an [issue](https://github.com/RobinJuul/trainy/issues). Leave your own health data and screenshots of it out, because everyone can read them.
+2. **Pull request.** Work on a branch like `fix/12-short-name` or `feature/12-short-name`, and write "Closes #12" in the pull request. GitHub builds and tests it on Mac and Windows in about two minutes, and `main` only takes what passed. To try that build, open the run under Checks and download it from Artifacts at the bottom. A merged pull request becomes one line in the history, the title of the pull request. If people will notice the change, add it to the "unreleased" section of `CHANGELOG.md`. `pyproject.toml` has the number of that release.
+3. **Release candidates.** When there is something to try, tag an up-to-date `main`: `git switch main && git pull && git tag v0.2.0-rc.1 && git push origin v0.2.0-rc.1`. GitHub publishes it as a pre-release. The downloads above and the update notice stay on the latest release.
+4. **Release.** When a candidate is good, put the date in `CHANGELOG.md` with a pull request, then tag `main` the same way as `v0.2.0`. The next pull request sets the next number in `pyproject.toml` and starts its section in `CHANGELOG.md`.
 
 To help with testing, take the newest pre-release from [Releases](https://github.com/RobinJuul/trainy/releases). It tells you when the next one is out.
 
