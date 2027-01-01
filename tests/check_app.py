@@ -124,10 +124,11 @@ def look(js, until, done):
     until("document.querySelectorAll('#dial path').length > 20 && !document.querySelector('#again').hidden", "the dial and the refresh button")
     done["headline"] = js("document.querySelector('#verdict').textContent")
     done["get up"] = js("document.querySelector('#wake').value")
-    done["fits the screen"] = js(
-        "(x => x > -12 && x + innerWidth < screen.availWidth + 12)(screenX - screen.availLeft) && "
-        "(y => y > -12 && y + innerHeight < screen.availHeight + 12)(screenY - screen.availTop)")
-    done["window"] = js("[screenX, screenY, innerWidth, innerHeight, screen.availLeft, screen.availTop, screen.availWidth, screen.availHeight].join(' ')")
+    fits = "innerWidth <= screen.availWidth && innerHeight <= screen.availHeight"
+    if sys.platform == "win32":  # a Mac places the window by itself, and tells the page a wrong position
+        fits += " && screenX > -12 && screenY > -12 && screenX + innerWidth < screen.availWidth + 12 && screenY + innerHeight < screen.availHeight + 12"
+    done["fits the screen"] = js(fits)
+    done["window"] = js("[screenX, screenY, innerWidth, innerHeight, screen.availWidth, screen.availHeight].join(' ')")
     done["sideways scroll"] = js("document.documentElement.scrollWidth > document.documentElement.clientWidth")
     done["updated"] = js("document.querySelector('#sync').textContent")
     done["panels"] = js("[...document.querySelectorAll('#overview .p')].filter(p => p.textContent.trim()).length")
