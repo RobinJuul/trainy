@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Trainy, product film</title>
+<style>
+@font-face { font-family: Nunito; src: url(Nunito.ttf); font-weight: 200 1000; }
+:root { --ink: #1b1c1e; --muted: #55575d; --brand: #c4520c; }
+* { box-sizing: border-box; }
+body { margin: 0; background: #888; }
+#stage { position: relative; width: 1920px; height: 1080px; overflow: clip; color: var(--ink); background: #e4e4de; font: 400 32px/1.4 system-ui, -apple-system, sans-serif; }
+#ring { position: absolute; left: -540px; top: 600px; width: 3000px; height: 3000px; overflow: visible; }
+#world { position: absolute; left: 0; top: 0; width: 13440px; height: 1080px; }
+.scene { position: absolute; top: 0; width: 1920px; height: 1080px; }
+.cap { position: absolute; left: 120px; top: 0; width: 670px; height: 1080px; display: flex; flex-direction: column; justify-content: center; }
+.cap h2 { margin: 0 0 28px; font: 800 92px/1.02 Nunito; letter-spacing: -2.6px; }
+.cap p { margin: 0; color: var(--muted); max-width: 600px; }
+.window { position: absolute; left: 854px; top: 90px; width: 966px; height: 900px; border-radius: 20px; overflow: clip; background: #f1f1ef;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, .1), 0 36px 90px rgba(20, 20, 15, .22); }
+.bar { height: 44px; display: flex; align-items: center; gap: 10px; padding-left: 20px; }
+.bar i { width: 15px; height: 15px; border-radius: 50%; background: #ff5f57; } .bar i:nth-child(2) { background: #febc2e; } .bar i:nth-child(3) { background: #28c840; }
+.view { position: absolute; left: 0; top: 44px; width: 966px; height: 856px; overflow: clip; }
+.view iframe { border: 0; display: block; transform-origin: 0 0; }
+.cursor { position: absolute; left: 0; top: 0; width: 40px; height: 40px; overflow: visible; }
+#s5 .window { left: 800px; width: 1040px; } #s5 .view { width: 1040px; }
+.night .cap { color: #f0f0ed; } .night .cap p { color: #a9abb1; }
+.night .window { background: #131415; box-shadow: 0 0 0 1px rgba(255, 255, 255, .13); }
+.end { display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.end svg, #intro svg { overflow: visible; color: var(--ink); display: block; }
+#tag { margin: 46px 0 0; font: 800 54px/1.1 Nunito; letter-spacing: -1px; }
+#for { margin: 14px 0 0; color: var(--muted); }
+#free { margin: 50px 0 0; font: 800 46px/1.2 Nunito; letter-spacing: -.8px; }
+#url { margin: 12px 0 0; color: var(--brand); font-weight: 600; font-size: 34px; }
+#note { margin: 40px 0 0; color: #6a6c72; font-size: 24px; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <svg id="ring" viewBox="-1500 -1500 3000 3000" aria-hidden="true"></svg>
+  <div id="world">
+    <section class="scene end" id="intro" style="left: 0">
+      <svg id="logo" viewBox="13 5 287 85" width="900"></svg>
+      <p id="tag">Know what to do today.</p>
+      <p id="for">Sleep and training advice from your Garmin watch</p>
+    </section>
+    <section class="scene" id="s1" style="left: 1920px">
+      <div class="cap"><h2>Set up in a minute.</h2><p>Log in to Garmin once. Your password isn’t saved, and your data stays on your computer.</p></div>
+    </section>
+    <section class="scene" id="s2" style="left: 3840px">
+      <div class="cap"><h2>How hard to go today.</h2><p>Trainy reads your night, your HRV and your training load, and gives you a straight answer.</p></div>
+    </section>
+    <section class="scene" id="s3" style="left: 5760px">
+      <div class="cap" id="c3"><h2>What to change.</h2><p>Your number now, the number to aim for, and how to get there. Each one names the studies behind it.</p></div>
+      <div class="cap" id="c4"><h2>Your next seven days.</h2><p>Easy runs, one hard session, strength and rest, in an order your body can recover from.</p></div>
+    </section>
+    <section class="scene night" id="s4" style="left: 7680px">
+      <div class="cap"><h2>Last night, hour by hour.</h2><p>Sleep stages, heart rate and HRV, next to what you needed.</p></div>
+    </section>
+    <section class="scene" id="s5" style="left: 9600px">
+      <div class="cap"><h2>Every workout, explained.</h2><p>What kind of session it was, what it cost you, and how it compares with the last one.</p></div>
+    </section>
+    <section class="scene end" id="outro" style="left: 11520px">
+      <svg id="logo2" viewBox="13 5 287 85" width="660"></svg>
+      <p id="free">Free and open source, for Mac and Windows</p>
+      <p id="url">github.com/RobinJuul/trainy</p>
+      <p id="note">Example data. Trainy isn’t made by Garmin.</p>
+    </section>
+  </div>
+</div>
+<script src="node_modules/gsap/dist/gsap.min.js"></script>
+<script>
+const $ = (q, d = document) => d.querySelector(q), $$ = (q, d = document) => [...d.querySelectorAll(q)]
+const NS = 'http://www.w3.org/2000/svg'
+const make = (tag, attrs, parent) => { const el = document.createElementNS(NS, tag); for (const k in attrs) el.setAttribute(k, attrs[k]); parent?.append(el); return el }
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v))
+
+// ---------- the logo, in parts so it can be put together
+const WORD = 'M29.9 1.1Q23 1.1 18.3 -1.2Q13.7 -3.5 11.5 -7.9Q9.2 -12.3 9.2 -19V-37.8H5Q2.2 -37.8 0.6 -39.3Q-0.9 -40.8 -0.9 -43.4Q-0.9 -46.2 0.6 -47.6Q2.2 -49.1 5 -49.1H9.2V-56.7Q9.2 -60.5 11.2 -62.4Q13.2 -64.4 16.8 -64.4Q20.5 -64.4 22.4 -62.4Q24.3 -60.5 24.3 -56.7V-49.1H33.8Q36.6 -49.1 38.1 -47.6Q39.6 -46.2 39.6 -43.4Q39.6 -40.8 38.1 -39.3Q36.6 -37.8 33.8 -37.8H24.3V-19.6Q24.3 -15.4 26.3 -13.3Q28.2 -11.2 32.5 -11.2Q34 -11.2 35.3 -11.5Q36.6 -11.8 37.7 -11.9Q39.1 -12 40 -11Q40.9 -10.1 40.9 -6.9Q40.9 -4.5 40.1 -2.7Q39.3 -0.9 37.3 -0.1Q36 0.4 33.7 0.7Q31.5 1.1 29.9 1.1ZM51 0.9Q47.2 0.9 45.2 -1.1Q43.2 -3.1 43.2 -6.8V-42.3Q43.2 -46 45.2 -48Q47.1 -49.9 50.6 -49.9Q54.2 -49.9 56.1 -48Q58 -46 58 -42.3V-37.1H57Q58.2 -43.1 62.3 -46.4Q66.4 -49.7 72.9 -50.1Q75.4 -50.3 76.8 -48.9Q78.1 -47.4 78.2 -44.1Q78.4 -41 77 -39.2Q75.5 -37.4 72.1 -37L69.8 -36.8Q64.1 -36.3 61.4 -33.5Q58.6 -30.7 58.6 -25.4V-6.8Q58.6 -3.1 56.7 -1.1Q54.7 0.9 51 0.9ZM97.5 1.1Q92.1 1.1 87.8 -1Q83.5 -3.1 81.1 -6.7Q78.7 -10.3 78.7 -14.8Q78.7 -20.2 81.5 -23.3Q84.3 -26.5 90.6 -27.8Q96.9 -29.2 107.3 -29.2H112.6V-21.4H107.4Q102.3 -21.4 99.2 -20.8Q96 -20.3 94.7 -19Q93.3 -17.7 93.3 -15.4Q93.3 -12.6 95.3 -10.8Q97.2 -9 100.9 -9Q103.8 -9 106 -10.3Q108.3 -11.7 109.6 -14Q110.9 -16.4 110.9 -19.4V-30.9Q110.9 -35.3 108.9 -37.1Q106.9 -39 102.1 -39Q99.4 -39 96.2 -38.3Q93.1 -37.7 89.3 -36.2Q87.1 -35.2 85.4 -35.8Q83.7 -36.3 82.8 -37.8Q81.9 -39.2 81.9 -41Q81.9 -42.7 82.9 -44.4Q83.9 -46 86.2 -46.8Q90.9 -48.7 95 -49.4Q99.2 -50.1 102.7 -50.1Q110.4 -50.1 115.3 -47.8Q120.3 -45.6 122.8 -40.9Q125.3 -36.3 125.3 -29V-6.8Q125.3 -3.1 123.5 -1.1Q121.7 0.9 118.3 0.9Q114.9 0.9 113 -1.1Q111.2 -3.1 111.2 -6.8V-10.5L111.9 -9.9Q111.3 -6.5 109.3 -4.1Q107.4 -1.6 104.4 -0.3Q101.4 1.1 97.5 1.1ZM141.2 0.8Q137.5 0.8 135.6 -1.4Q133.6 -3.5 133.6 -7.4V-41.6Q133.6 -45.6 135.6 -47.7Q137.5 -49.9 141.2 -49.9Q144.8 -49.9 146.8 -47.7Q148.7 -45.6 148.7 -41.6V-7.4Q148.7 -3.5 146.8 -1.4Q144.9 0.8 141.2 0.8ZM141.2 -58.1Q137 -58.1 134.8 -60Q132.5 -62 132.5 -65.6Q132.5 -69.3 134.8 -71.2Q137 -73.2 141.2 -73.2Q145.4 -73.2 147.6 -71.2Q149.8 -69.3 149.8 -65.6Q149.8 -62 147.6 -60Q145.4 -58.1 141.2 -58.1ZM165 0.9Q161.3 0.9 159.4 -1.1Q157.4 -3.1 157.4 -6.8V-42.3Q157.4 -46 159.4 -48Q161.3 -49.9 164.8 -49.9Q168.4 -49.9 170.3 -48Q172.2 -46 172.2 -42.3V-36.6L171.1 -39.9Q173.4 -44.8 177.9 -47.5Q182.5 -50.1 188.3 -50.1Q194.2 -50.1 198 -47.9Q201.8 -45.6 203.7 -41Q205.6 -36.5 205.6 -29.5V-6.8Q205.6 -3.1 203.6 -1.1Q201.7 0.9 198 0.9Q194.4 0.9 192.4 -1.1Q190.5 -3.1 190.5 -6.8V-28.8Q190.5 -33.9 188.6 -36.2Q186.8 -38.4 183 -38.4Q178.2 -38.4 175.4 -35.4Q172.5 -32.4 172.5 -27.4V-6.8Q172.5 0.9 165 0.9ZM226.8 18.9Q224.2 18.9 222.5 17.5Q220.8 16.1 220.5 13.9Q220.2 11.6 221.3 9.1L228 -5.7V0.5L210.3 -40.1Q209.3 -42.7 209.6 -45Q210 -47.2 211.9 -48.6Q213.7 -49.9 217 -49.9Q219.7 -49.9 221.4 -48.7Q223 -47.4 224.4 -43.9L236.2 -13.9H233L245.2 -44Q246.6 -47.4 248.3 -48.7Q250.1 -49.9 253.1 -49.9Q255.7 -49.9 257.2 -48.6Q258.8 -47.2 259.1 -45Q259.5 -42.8 258.3 -40.2L234.8 13.1Q233.3 16.5 231.4 17.7Q229.6 18.9 226.8 18.9Z'
+function logo(el) {
+  const g = make('g', {}, el), line = { fill: 'none', stroke: 'currentColor' }
+  const bar = make('path', { ...line, d: 'M26 38H74', 'stroke-width': 9 }, g)
+  const stem = make('path', { ...line, d: 'M50 14V67a15 15 0 0 0 15 15h5', 'stroke-width': 13, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, g)
+  const plates = ['M21 25V51', 'M79 25V51'].map((d) => make('path', { d, fill: 'none', stroke: '#c4520c', 'stroke-width': 13, 'stroke-linecap': 'round' }, g))
+  const clip = make('rect', { x: 98, y: 0, width: 210, height: 100 }, make('clipPath', { id: el.id + 'c' }, el))
+  const word = make('path', { d: WORD, transform: 'translate(104 72) scale(.75)', fill: 'currentColor' }, make('g', { 'clip-path': `url(#${el.id}c)` }, el))
+  return { g, bar, stem, plates, clip, word }
+}
+// ---------- a big 24-hour dial behind everything, turning slowly
+const ring = $('#ring')
+const face = make('g', {}, ring)
+make('circle', { r: 1240, fill: 'none', stroke: '#85857a', 'stroke-opacity': .13, 'stroke-width': 70 }, face)
+for (let i = 0; i < 96; i++) make('path', { d: `M0 ${i % 4 ? -1150 : -1130}V-1180`, stroke: '#85857a', 'stroke-opacity': i % 4 ? .2 : .4, 'stroke-width': i % 4 ? 3 : 5, transform: `rotate(${i * 3.75})` }, face)
+
+// ---------- the app's own pages, in windows
+const settle = async (win, n = 8) => { while (n--) await new Promise((r) => win.requestAnimationFrame(r)) }
+async function app(scene, page, width, scale, dark) {
+  const w = document.createElement('div'); w.className = 'window'
+  w.innerHTML = '<div class="bar"><i></i><i></i><i></i></div><div class="view"><iframe></iframe></div><svg class="cursor" viewBox="0 0 24 24"><path d="M5 2.5v17l4.3-4 2.7 6.2 3-1.3-2.7-6h6z" fill="#111" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/></svg>'
+  $(scene).append(w)
+  const f = $('iframe', w)
+  Object.assign(f.style, { width: width + 'px', height: 856 / scale + 'px', transform: `scale(${scale})` })
+  await new Promise((done) => { f.onload = done; f.src = 'out/app/' + page })
+  const win = f.contentWindow, doc = win.document
+  // the page follows the computer's light or dark mode: choose one for the film
+  for (const sheet of doc.styleSheets) for (let i = sheet.cssRules.length - 1; i >= 0; i--) {
+    const r = sheet.cssRules[i]
+    if (r.conditionText?.includes('prefers-color-scheme')) { const inner = [...r.cssRules].map((x) => x.cssText); sheet.deleteRule(i); if (dark) inner.forEach((x) => sheet.insertRule(x, i)) }
+  }
+  const st = doc.createElement('style')
+  st.textContent = `:root{color-scheme:${dark ? 'dark' : 'light'}!important}html{overflow:hidden}*{scrollbar-width:none!important;transition:none!important;animation:none!important}`
+  doc.head.append(st)
+  win.scrollTo(0, 0); scrollTo(0, 0)
+  win.appState?.({ busy: false, error: null, update: null })
+  await settle(win)
+  const q = (s) => $(s, doc), all = (s) => $$(s, doc)
+  const top = (el) => (typeof el == 'string' ? q(el) : el).getBoundingClientRect().top
+  // where an element is inside the window, when the page is scrolled down by y
+  const at = (el, y = 0, fx = .5, fy = .55) => { const r = (typeof el == 'string' ? q(el) : el).getBoundingClientRect(); return { x: (r.left + r.width * fx) * scale - 8, y: 44 + (r.top - y + r.height * fy) * scale - 4 } }
+  return { w, win, doc, q, all, top, at, body: doc.body, cursor: $('.cursor', w) }
+}
+
+async function build() {
+  await document.fonts.load('800 92px Nunito')
+  const L = logo($('#logo')), L2 = logo($('#logo2'))
+  try { localStorage.setItem('wake', '07:00') } catch {}
+  const setup = await app('#s1', 'setup.html', 630, 966 / 630)
+  const over = await app('#s2', 'index.html#overview', 690, 1.4)
+  const plan = await app('#s3', 'index.html#overview', 690, 1.4)
+  const night = await app('#s4', 'index.html#sleep', 690, 1.4, true)
+  const work = await app('#s5', 'index.html#workouts', 866, 1040 / 866)
+
+  over.cursor.remove(); night.cursor.remove()
+  const tl = gsap.timeline({ paused: true, defaults: { ease: 'power3.out' } })
+  const states = []                                   // things that depend only on the time
+  const fast = [[.35, 1.25], [1.95, 2.9]]              // when things move fast, and need more motion blur
+  const camera = (n, at) => fast.push([at, at + 1.5]) && tl.to('#world', { x: -n * 1920, duration: 1.5, ease: 'power3.inOut' }, at)
+  const caption = (q, at) => tl.from([`${q} h2`, `${q} p`].map((x) => $(x)), { y: 50, opacity: 0, duration: .9, stagger: .14 }, at)
+  const arrive = (a, at) => tl.from(a.w, { y: 90, duration: 1.3 }, at)
+  const scroll = (a, y, at, d = 1.4) => fast.push([at, at + d]) && tl.to(a.body, { y: -y, duration: d, ease: 'power2.inOut' }, at)
+  const move = (a, to, at, d = .8) => tl.to(a.cursor, { ...to, duration: d, ease: 'power2.inOut' }, at)
+  const press = (a, el, at) => { tl.to(a.cursor, { scale: .82, duration: .1, yoyo: true, repeat: 1, ease: 'power1.inOut' }, at); el && tl.to(el, { scale: .97, duration: .1, yoyo: true, repeat: 1, ease: 'power1.inOut' }, at) }
+  const reveal = (el, at, d, ease = 'power1.inOut') => tl.fromTo(el, { clipPath: 'inset(-10% 100% -10% 0%)' }, { clipPath: 'inset(-10% 0% -10% 0%)', duration: d, ease }, at)
+
+  // ---------- 0: the barbell t is put together
+  const stemLength = L.stem.getTotalLength()
+  tl.set(L.g, { x: 106.5 }, 0)
+  tl.from(L.bar, { attr: { d: 'M50 38H50' }, duration: .6, ease: 'power2.inOut' }, .2)
+  tl.from(L.plates[0], { x: -330, duration: .85, ease: 'power3.in' }, .35)
+  tl.from(L.plates[1], { x: 330, duration: .85, ease: 'power3.in' }, .35)
+  tl.fromTo(L.g, { y: 0 }, { y: 2.6, duration: .08, yoyo: true, repeat: 1, ease: 'power1.out' }, 1.2)
+  tl.fromTo(L.stem, { strokeDasharray: `0 ${stemLength + 20}`, opacity: 0 }, { strokeDasharray: `${stemLength} ${stemLength + 20}`, duration: .7, ease: 'power2.inOut' }, 1.35)
+  tl.to(L.stem, { opacity: 1, duration: .01 }, 1.36)
+  tl.to(L.g, { x: 0, duration: .9, ease: 'power3.inOut' }, 1.95)
+  tl.from(L.clip, { attr: { width: 0 }, duration: .8, ease: 'power2.inOut' }, 2.6)
+  tl.from('#tag', { y: 40, opacity: 0, duration: .9 }, 2.95)
+  tl.from('#for', { y: 30, opacity: 0, duration: .9 }, 3.1)
+  tl.fromTo(face, { rotation: 0, svgOrigin: '0 0' }, { rotation: 62, svgOrigin: '0 0', duration: 59, ease: 'none' }, 0)
+
+  // ---------- 1: set-up
+  camera(1, 5); arrive(setup, 5.5); caption('#s1', 6)
+  await new Promise((done) => { const s = setup.doc.createElement('script'); s.src = 'data.js'; s.onload = done; setup.doc.body.append(s) })
+  const plans = setup.win.eval(`({ck:coach.fmt.ck,a:coach(GARMIN).day,b:coach(GARMIN,{wake:420}).day})`), { ck } = plans
+  const said = (d) => `For that, be asleep by ${ck(d.bed)}. Last coffee at ${ck(d.coffee)}.`
+  const email = 'anna@example.com', T = { mail: 7, pass: 8.5, click: 9.9, data: 10, ask: 12, time: 13.3, open: 15.2 }
+  setup.q('#usual').textContent = `You usually get up around ${ck(plans.a.usualWake)}.`
+  const wake = setup.q('#wake'), progress = setup.q('#bar i')
+  const step = (n) => [1, 2, 3].forEach((i) => { setup.q('#s' + i).hidden = i != n; const l = setup.q('#l' + i); l.className = i < n ? 'done' : ''; i == n ? l.setAttribute('aria-current', 'step') : l.removeAttribute('aria-current') })
+  step(3); wake.value = '07:45'; setup.q('#plan').textContent = said(plans.a)
+  const where = { wake: setup.at(wake, 0, .3), open: setup.at('#done button') }
+  step(1)
+  const first = { mail: setup.at('#email', 0, .5), login: setup.at('#login button') }
+  states.push((t) => {
+    step(t < T.data ? 1 : t < T.ask ? 2 : 3)
+    setup.q('#email').value = email.slice(0, Math.round(clamp((t - T.mail) / 1.2) * email.length))
+    setup.q('#password').value = 'x'.repeat(Math.round(clamp((t - T.pass) / .8) * 11))
+    const on = t < T.mail - .15 ? '' : t < T.pass - .1 ? '#email' : t < T.click ? '#password' : ''
+    for (const q of ['#email', '#password']) setup.q(q).style.outline = q == on ? '2px solid var(--blue)' : 'none'
+    progress.style.cssText = `width:35%;margin-left:${32.5 - 32.5 * Math.cos((t - T.data) * 2.6)}%`
+    wake.value = t < T.time + .45 ? '07:45' : '07:00'
+    setup.q('#plan').textContent = said(t < T.time + .45 ? plans.a : plans.b)
+    wake.style.outline = t > T.time && t < T.time + 1.2 ? '2px solid var(--blue)' : 'none'
+  })
+  tl.set(setup.cursor, { x: 700, y: 900 }, 0)
+  move(setup, first.mail, 6.1); press(setup, null, 6.9); move(setup, first.login, 9.1, .7); press(setup, setup.q('#login button'), T.click)
+  move(setup, where.wake, 12.3); press(setup, null, T.time); move(setup, where.open, 14.3); press(setup, setup.q('#done button'), T.open)
+
+  // ---------- 2: today
+  camera(2, 15.4); arrive(over, 15.9); caption('#s2', 16.5)
+  const dial = over.q('#dial').cloneNode(true); over.q('#dial').replaceWith(dial)
+  const series = over.win.GARMIN.battery.series, last = series.at(-1), parts = [...dial.children]
+  const sweep = dial.cloneNode(false), box = dial.getBoundingClientRect(), mid = over.q('#mid').getBoundingClientRect()
+  over.q('#mid').style.position = 'relative'
+  Object.assign(sweep.style, { position: 'absolute', left: box.left - mid.left - 1 + 'px', top: box.top - mid.top - 1 + 'px', width: box.width + 'px', height: box.height + 'px', maxWidth: 'none' })
+  sweep.removeAttribute('id'); over.q('#mid').append(sweep)
+  const dot = parts.find((n) => n.tagName == 'circle' && n.getAttribute('r') == 7)
+  parts.slice(4).filter((n) => n.tagName == 'path' && n.getAttribute('stroke-width') != 1.5).forEach((n) => sweep.append(n))
+  dial.append(dot)
+  const number = [...dial.querySelectorAll('text')].find((n) => n.getAttribute('font-size') == 84), waking = [...dial.querySelectorAll('text')].at(-1)
+  const level = (m) => { const i = series.findIndex((x) => x[0] >= m); if (i < 1) return series[i < 0 ? series.length - 1 : 0][1]; const [a, b] = [series[i - 1], series[i]]; return a[1] + (b[1] - a[1]) * (m - a[0]) / (b[0] - a[0]) }
+  const day = { m: 0 }, wakeAt = over.win.GARMIN.sleep.end
+  tl.to(day, { m: last[0], duration: 4.6, ease: 'sine.inOut' }, 17)
+  // the number changes between frames, never inside one, or motion blur would mix two numbers
+  const shown = (t) => level(gsap.parseEase('sine.inOut')(clamp((Math.floor(t * 30 + .001) / 30 - 17) / 4.6)) * last[0])
+  states.push((t) => {
+    const m = day.m, v = level(m), a = m / 720 * Math.PI - Math.PI / 2, r = 132 + v * 1.02, deg = m / 4
+    sweep.style.maskImage = `conic-gradient(#000 ${deg}deg, transparent ${deg + .6}deg)`
+    dot.setAttribute('cx', 320 + r * Math.cos(a)); dot.setAttribute('cy', 320 + r * Math.sin(a))
+    number.textContent = Math.round(shown(t)); waking.style.opacity = clamp((m - wakeAt) / 60)
+  })
+  tl.from(over.all('#head > *'), { y: 26, opacity: 0, duration: .9, stagger: .15 }, 16.6)
+  tl.from(over.all('#steps > *'), { y: 18, opacity: 0, duration: .6, stagger: .16 }, 19.9)
+  tl.fromTo(over.w, { scale: 1, transformOrigin: '50% 48%' }, { scale: 1.07, duration: 3.6, ease: 'sine.inOut' }, 18.4); tl.to(over.w, { scale: 1, duration: 1.5, ease: 'sine.inOut' }, 22.8)
+  const down = over.top('#ps') - 14
+  const low = [...new Set(['#ps', '#ph', '#pr', '#pl'].map(over.q))]
+  scroll(over, over.top('#mid') - 8, 19.4, 1.5); scroll(over, down, 23, 1.5)
+  tl.from(low, { y: 40, opacity: 0, duration: .8, stagger: .12 }, 23.4)
+  tl.from(over.all('#pr .bar i, #pl .bar i'), { width: 0, duration: 1, stagger: .05 }, 23.9)
+  reveal(over.q('#ps svg'), 23.9, 1.6); reveal(over.q('#ph svg'), 24.1, 1.6)
+
+  // ---------- 3: what to change, then the week
+  camera(3, 27.2); arrive(plan, 27.7); caption('#c3', 28.3)
+  const act = plan.top('#strip') - 14, next = plan.q('#plan').parentElement, tip = plan.q('#chg details'), inside = $('.in', tip)
+  tl.set(plan.body, { y: -act }, 0)
+  const full = inside.getBoundingClientRect().height
+  inside.style.overflow = 'hidden'
+  tip.open = false
+  const more = plan.at($('summary', tip), act, .58)
+  const opened = 30
+  states.push((t) => { tip.open = t >= opened })
+  tl.fromTo(inside, { height: 0 }, { height: full, duration: .8, ease: 'power2.out' }, opened)
+  scroll(plan, plan.top('#act') - 14, opened, 1)
+  tl.from($$('.in > p, .in li', tip), { y: 14, opacity: 0, duration: .5, stagger: .09 }, opened + .15)
+  tl.set(plan.cursor, { x: 760, y: 930 }, 0); move(plan, more, 29); press(plan, null, opened - .1); move(plan, { x: 640, y: 930 }, 31.2)
+  tip.open = true
+  const week = plan.top(next) - 14
+  tip.open = false
+  scroll(plan, week, 34.8, 1.5)
+  tl.from(next, { opacity: 0, duration: .5 }, 34.8)
+  tl.fromTo(plan.w, { scale: 1, transformOrigin: '72% 42%' }, { scale: 1.05, duration: 2.4, ease: 'sine.inOut' }, 31.2); tl.to(plan.w, { scale: 1, duration: 1.5, ease: 'sine.inOut' }, 34.6)
+  tl.to('#c3', { opacity: 0, y: -40, duration: .5, ease: 'power2.in' }, 34.8)
+  caption('#c4', 35.5)
+  tl.from(plan.all('#plan > *'), { x: 40, opacity: 0, duration: .6, stagger: .13 }, 35.5)
+
+  // ---------- 4: the night, in dark mode
+  camera(4, 39.6); arrive(night, 40.1); caption('#s4', 40.7)
+  tl.to('#stage', { backgroundColor: '#1c1d1f', duration: 1.3, ease: 'power1.inOut' }, 39.7)
+  const chart = night.q('#ln svg'), nightTop = night.top('#ln') - 14
+  tl.set(night.body, { y: -nightTop }, 0)
+  reveal(chart, 41, 3.6, 'none')
+  const rows = night.all('#ln .night > div > *')
+  scroll(night, nightTop + 241, 44.8, 1.4)
+  tl.from(rows, { y: 30, opacity: 0, duration: .6, stagger: .1 }, 45)
+  tl.from(night.all('#ln .bar b'), { left: '0%', duration: 1.1, stagger: .1 }, 45.3)
+
+  // ---------- 5: workouts
+  camera(5, 48.8); arrive(work, 49.3); caption('#s5', 49.9)
+  tl.to('#stage', { backgroundColor: '#e4e4de', duration: 1.3, ease: 'power1.inOut' }, 48.9)
+  const det = work.q('#det'), list = work.all('#list button'), pick = list.findIndex((b) => b.textContent.includes('11.8 km'))
+  const keep = async (i) => { list[i].click(); await settle(work.win); const d = work.doc.createElement('div'); d.append(...[...det.childNodes].map((n) => n.cloneNode(true))); return d }
+  const before = await keep(0), after = await keep(pick)
+  det.replaceChildren(before, after); det.style.minHeight = '0'
+  const buttons = work.all('#list button'), chosen = 52.3
+  states.push((t) => { const b = t >= chosen; before.hidden = b; after.hidden = !b; buttons.forEach((x, i) => x.setAttribute('aria-pressed', String(i == (b ? pick : 0)))) })
+  const grow = (d, at) => { tl.from($$('.seg i', d), { scaleX: 0, transformOrigin: '0 50%', duration: .5, stagger: .08 }, at); $$('svg', d).forEach((v) => reveal(v, at + .2, 1.3)) }
+  grow(before, 50.3); grow(after, chosen + .1)
+  tl.from($$('.facts > *', after), { y: 14, opacity: 0, duration: .5, stagger: .05 }, chosen)
+  tl.set(work.cursor, { x: 620, y: 930 }, 0); move(work, work.at(buttons[pick], 0, .55), 51.3); press(work, null, chosen - .1); move(work, { x: 420, y: 930 }, 53)
+
+  // ---------- 6: the end
+  camera(6, 55.6)
+  tl.from('#logo2', { y: 50, opacity: 0, duration: 1 }, 56.4)
+  tl.from(L2.plates[0], { x: -26, duration: .6, ease: 'back.out(1.6)' }, 56.8); tl.from(L2.plates[1], { x: 26, duration: .6, ease: 'back.out(1.6)' }, 56.8)
+  tl.from(['#free', '#url', '#note'], { y: 34, opacity: 0, duration: .9, stagger: .16 }, 56.9)
+  tl.to({}, { duration: .01 }, 60.99)
+
+  // only draw the scenes the camera can see
+  const scenes = $$('.scene')
+  states.push(() => { const x = -gsap.getProperty('#world', 'x'); scenes.forEach((s, i) => { s.style.visibility = Math.abs(i * 1920 - x) < 1920 ? 'visible' : 'hidden' }) })
+  const seek = (t) => { tl.seek(t, false); states.forEach((f) => f(t)) }
+  seek(0)
+  window.film = { ready: true, duration: 61, seek, fast: (t) => fast.some(([a, b]) => t >= a && t <= b) }
+  // Opened normally: play it, so you can preview it in a browser.
+  if (!location.search.includes('render')) { const t0 = performance.now(), from = +new URLSearchParams(location.search).get('from') || 0; const tick = () => { seek((from + (performance.now() - t0) / 1000) % 61); requestAnimationFrame(tick) }; tick() }
+}
+build().catch((e) => { window.film = { error: String(e.stack || e) } })
+</script>
+</body>
+</html>

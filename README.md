@@ -12,9 +12,11 @@ For Mac and Windows. Your data stays on your computer.
 [**Mac, Intel**](https://github.com/RobinJuul/trainy/releases/latest/download/Trainy-Mac-Intel.dmg) ·
 [**Windows**](https://github.com/RobinJuul/trainy/releases/latest/download/Trainy-Windows.exe)
 
-</div>
+<a href="docs/demo.mp4"><img src="docs/demo.gif" width="860" alt="Trainy demo: today's dial, what to improve, the next seven days, last night's sleep and a workout"></a>
 
-![Overview with example data](docs/overview.png)
+<sub>Click the animation for the full video.</sub>
+
+</div>
 
 ## What you get
 
@@ -23,9 +25,11 @@ For Mac and Windows. Your data stays on your computer.
 - **Next seven days:** a simple plan of easy runs, one hard session, strength and rest that follows your recovery.
 - **Workouts, Sleep and Targets:** comments on every session, last night's sleep stages, and every target with the study behind it.
 
+![Overview with example data](docs/overview.png)
+
 ![Sleep page with example data](docs/sleep.png)
 
-The pictures show a made-up person.
+The pictures and the video show a made-up person.
 
 ## Install
 
@@ -81,6 +85,7 @@ uv run pyinstaller --noconfirm packaging/app.spec      # build it for this compu
 - `app.py` is the window, the login and the refresh. `fetch.py` reads from Garmin.
 - `page/` is what you see. All the advice is in `page/coach.js`.
 - `tests/` has made-up people to try the page with, and a self-test that runs inside the finished app.
+- `film/` makes the demo video from the app's real pages, one frame at a time, with [GSAP](https://gsap.com), [Playwright](https://playwright.dev) and ffmpeg. After changing a page, run `npm install` and `npx playwright install chromium-headless-shell` in there once, then `node render.mjs`. Add `--stills 20,44` to check single moments first.
 - To release, change the version in `pyproject.toml`, add it to `CHANGELOG.md` and push a tag like `v0.1.0`. GitHub builds, tests and publishes it.
 
 ## License
