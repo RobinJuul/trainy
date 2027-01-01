@@ -1,0 +1,5 @@
+#!/bin/sh
+# Read fresh data from Garmin, then open the dashboard.
+cd "$(dirname "$0")" || exit 1
+.venv/bin/python fetch.py || echo "Could not update. Opening the last saved data."
+open index.html

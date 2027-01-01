@@ -1,0 +1,10 @@
+# your health data
+data.js
+data.js.tmp
+
+# installed by ./install
+.venv/
+.tools/
+
+__pycache__/
+.DS_Store
