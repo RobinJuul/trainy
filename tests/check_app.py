@@ -124,6 +124,7 @@ def look(js, until, done):
     until("document.querySelectorAll('#dial path').length > 20 && !document.querySelector('#again').hidden", "the dial and the refresh button")
     done["headline"] = js("document.querySelector('#verdict').textContent")
     done["get up"] = js("document.querySelector('#wake').value")
+    done["fits the screen"] = js("innerWidth <= screen.availWidth && innerHeight <= screen.availHeight")
     done["sideways scroll"] = js("document.documentElement.scrollWidth > document.documentElement.clientWidth")
     done["updated"] = js("document.querySelector('#sync').textContent")
     done["panels"] = js("[...document.querySelectorAll('#overview .p')].filter(p => p.textContent.trim()).length")

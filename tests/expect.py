@@ -11,6 +11,6 @@ want = [
     (first, "login ran out", lambda v: v == "Log in to Garmin again"), (first, "no login", bool),
 ] + [(r, k, t) for r in (first, second) for k, t in (
     ("finished", bool), ("headline", lambda v: "asleep by 23:00" in v), ("get up", lambda v: v == "06:30"),
-    ("sideways scroll", lambda v: v is False), ("panels", lambda v: v == 8))]
+    ("fits the screen", bool), ("sideways scroll", lambda v: v is False), ("panels", lambda v: v == 8))]
 bad = [k for r, k, t in want if k not in r or not t(r[k])]
 sys.exit(f"Wrong: {bad}" if bad else print(f"{len(want)} checks passed"))
