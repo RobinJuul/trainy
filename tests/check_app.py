@@ -39,6 +39,8 @@ def first(app, folder, done, pause):
     import fetch
     from curl_cffi import requests as web
     main, example = sys.modules["__main__"], os.environ["TRAINY_EXAMPLE"]
+    order = ["0.1.0", "0.2.0-rc.1", "0.2.0-rc.2", "0.2.0-rc.10", "0.2.0", "0.2.1-rc.1", "0.10.0"]
+    done["versions in order"] = all(main.newer("v" + b, a) and not main.newer("v" + a, b) for a, b in zip(order, order[1:]))
     js, until = tools(app)
     # the real way out to Garmin works from inside the packaged app
     done["garmin answers"] = web.get("https://sso.garmin.com/sso/signin", impersonate="chrome", timeout=30).status_code
@@ -122,6 +124,7 @@ def second(app, folder, done, pause):
 def look(js, until, done):
     until("document.querySelector('#verdict') && document.querySelector('#verdict').textContent.includes('asleep')", "the dashboard")
     until("document.querySelectorAll('#dial path').length > 20 && !document.querySelector('#again').hidden", "the dial and the refresh button")
+    done["version"] = js("document.querySelector('#ver').textContent")
     done["headline"] = js("document.querySelector('#verdict').textContent")
     done["get up"] = js("document.querySelector('#wake').value")
     fits = "innerWidth <= screen.availWidth && innerHeight <= screen.availHeight"

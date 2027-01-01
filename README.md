@@ -86,7 +86,14 @@ uv run pyinstaller --noconfirm packaging/app.spec      # build it for this compu
 - `page/` is what you see. All the advice is in `page/coach.js`.
 - `tests/` has made-up people to try the page with, and a self-test that runs inside the finished app.
 - `film/` makes the demo video from the app's real pages, one frame at a time, with [GSAP](https://gsap.com), [Playwright](https://playwright.dev) and ffmpeg. After changing a page, run `npm install` and `npx playwright install chromium-headless-shell` in there once, then `node render.mjs`. Add `--stills 20,44` to check single moments first.
-- To release, change the version in `pyproject.toml`, add it to `CHANGELOG.md` and push a tag like `v0.1.0`. GitHub builds, tests and publishes it.
+
+### Releases
+
+1. **Develop on `main`.** Every push is built and tested on Mac and Windows. `pyproject.toml` has the number of the next release, and its section in `CHANGELOG.md` says "unreleased" and grows along the way.
+2. **Release candidates.** When there is something to try, tag it: `git tag v0.2.0-rc.1 && git push origin v0.2.0-rc.1`. GitHub publishes it as a pre-release. The downloads above and the update notice stay on the latest release.
+3. **Release.** When a candidate is good, put the date in `CHANGELOG.md`, push that and tag it `v0.2.0`. Then set the next number in `pyproject.toml` and start its section in `CHANGELOG.md`.
+
+To help with testing, take the newest pre-release from [Releases](https://github.com/RobinJuul/trainy/releases). It tells you when the next one is out.
 
 ## License
 

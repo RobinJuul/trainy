@@ -33,8 +33,13 @@ def ready():
     return SAVED_LOGIN.exists() and (FOLDER / "data.js").exists()
 
 
+def number(version):
+    """For comparing: 0.2.0-rc.1 comes before 0.2.0-rc.2, and both before 0.2.0."""
+    release, _, candidate = version.lstrip("v").partition("-rc.")
+    return [int(x) for x in release.split(".")] + [int(candidate) if candidate else float("inf")]
+
+
 def newer(theirs, ours):
-    number = lambda v: [int(x) for x in v.lstrip("v").split(".")]
     try:
         return number(theirs) > number(ours)
     except ValueError:
@@ -90,7 +95,7 @@ class App:
         threading.Thread(target=self._logout, daemon=True).start()
 
     def download(self):
-        webbrowser.open(f"https://github.com/{REPO}/releases/latest")
+        webbrowser.open(f"https://github.com/{REPO}/releases/tag/v{self._state['update']}")
 
     # ---- behind the page
     def _refresh(self):
@@ -139,11 +144,15 @@ class App:
         return False
 
     def _look_for_update(self):
+        # Only someone who already runs a release candidate hears about the next one.
+        which = "releases?per_page=30" if "-rc." in VERSION else "releases/latest"
         try:
-            r = requests.get(f"https://api.github.com/repos/{REPO}/releases/latest", timeout=15,
-                             headers={"User-Agent": "trainy"})
-            if r.ok and newer(r.json()["tag_name"], VERSION):
-                self._set(update=r.json()["tag_name"].lstrip("v"))
+            r = requests.get(f"https://api.github.com/repos/{REPO}/{which}", timeout=15, headers={"User-Agent": "trainy"})
+            r.raise_for_status()
+            found = r.json() if isinstance(r.json(), list) else [r.json()]
+            best = max((x["tag_name"] for x in found), key=number)
+            if newer(best, VERSION):
+                self._set(update=best.lstrip("v"))
         except Exception:
             pass
 

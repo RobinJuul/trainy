@@ -1,12 +1,12 @@
 ; Installs for the current user only, so Windows doesn't ask for an administrator.
-; ISCC /DVersion=0.1.0 packaging\windows.iss
+; ISCC /DVersion=0.2.0-rc.1 /DNumbers=0.2.0 packaging\windows.iss
 [Setup]
 AppId={{8F0B5B0B-6C57-4C1E-9B7E-2D1C6B2E7A41}
 AppName=Trainy
 AppVersion={#Version}
 AppPublisher=Robin Juul
 AppPublisherURL=https://github.com/RobinJuul/trainy
-VersionInfoVersion={#Version}
+VersionInfoVersion={#Numbers}
 DefaultDirName={autopf}\Trainy
 DisableDirPage=yes
 DisableProgramGroupPage=yes

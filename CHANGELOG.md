@@ -1,9 +1,10 @@
 # Changelog
 
-Versions follow [Semantic Versioning](https://semver.org).
+Versions follow [Semantic Versioning](https://semver.org). Before a release there are release candidates, like 0.2.0-rc.1, for testing.
 
-## [0.1.1] - 2027-01-02
+## [0.2.0] - unreleased
 
+- **Added:** release candidates. Someone who runs one is told about the next one, and everyone else only about releases. The version is at the bottom of the page.
 - **Fixed:** after midnight, Body Battery, readiness, training load and resting heart rate were empty until the watch synced. Trainy now shows the day before until then, and says so.
 
 ## [0.1.0] - 2027-01-02

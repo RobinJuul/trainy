@@ -1,14 +1,21 @@
 # Builds the app for Mac and Windows, installs it like a person would, and tries it.
-# - Pushing a tag like v0.1.0 also publishes a GitHub Release with the installers and checksums.
-# - Pushing to a release/* branch (or running it by hand) only builds and tests, and keeps
-#   the installers as workflow artifacts.
+# - Pushing to main (or running it by hand) builds and tests, and keeps the installers as
+#   workflow artifacts.
+# - A tag like v0.2.0-rc.1 also publishes a release candidate: a pre-release for testing. The
+#   download links in the README and the update notice in the app pass over it.
+# - A tag like v0.2.0 publishes the release for everyone.
 name: Release
 
 on:
   push:
     tags: ["v*.*.*"]
-    branches: ["release/**"]
+    branches: [main]
+    paths-ignore: ["**.md", "docs/**", "film/**"]
   workflow_dispatch:
+
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: ${{ github.ref_type == 'branch' }}
 
 permissions:
   contents: read
@@ -38,11 +45,16 @@ jobs:
 
       - name: Version
         run: |
-          version=$(sed -n 's/^version = "\(.*\)"/\1/p' pyproject.toml)
-          echo "VERSION=$version" >> "$GITHUB_ENV"
-          if [[ "$GITHUB_REF_TYPE" == tag && "$GITHUB_REF_NAME" != "v$version" ]]; then
-            echo "::error::Tag $GITHUB_REF_NAME doesn't match version $version in pyproject.toml"; exit 1
+          numbers=$(sed -n 's/^version = "\(.*\)"/\1/p' pyproject.toml); version=$numbers
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            version=${GITHUB_REF_NAME#v}
+            if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-rc\.[0-9]+)?$ || "${version%-rc.*}" != "$numbers" ]]; then
+              echo "::error::Tag $GITHUB_REF_NAME doesn't match version $numbers in pyproject.toml"; exit 1
+            fi
+            # a candidate is the same code, and knows its own number
+            sed -i.old "s/^version = .*/version = \"$version\"/" pyproject.toml
           fi
+          echo "VERSION=$version" >> "$GITHUB_ENV"; echo "NUMBERS=$numbers" >> "$GITHUB_ENV"
 
       - name: Build
         run: |
@@ -58,7 +70,7 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /Qp "/DVersion=$env:VERSION" packaging\windows.iss
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /Qp "/DVersion=$env:VERSION" "/DNumbers=$env:NUMBERS" packaging\windows.iss
           if ($LASTEXITCODE) { exit 1 }
 
       - name: Install and try it on Mac
@@ -106,6 +118,7 @@ jobs:
         with:
           name: ${{ matrix.file }}
           path: dist/${{ matrix.file }}
+          retention-days: 14
 
   publish:
     needs: app
@@ -115,6 +128,8 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # all tags, to list what is new since the last one
       - uses: actions/download-artifact@v4
         with:
           pattern: Trainy-*
@@ -123,10 +138,12 @@ jobs:
       - name: Checksums and release notes
         run: |
           (cd dist && sha256sum Trainy-* > SHA256SUMS && cat SHA256SUMS)
-          # The CHANGELOG section for this version, without its heading.
-          awk -v v="${GITHUB_REF_NAME#v}" '/^## \[/ { found = index($0, "[" v "]") > 0; next } found' CHANGELOG.md > notes.md
-          [[ -s notes.md ]] || { echo "::error::No CHANGELOG.md entry for $GITHUB_REF_NAME"; exit 1; }
+          packaging/notes.sh "$GITHUB_REF_NAME" > notes.md
+          cat notes.md
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" dist/* --title "Trainy ${GITHUB_REF_NAME#v}" --notes-file notes.md --verify-tag
+        run: |
+          kind=--latest
+          if [[ "$GITHUB_REF_NAME" == *-rc.* ]]; then kind=--prerelease; fi
+          gh release create "$GITHUB_REF_NAME" dist/* $kind --title "Trainy ${GITHUB_REF_NAME#v}" --notes-file notes.md --verify-tag
