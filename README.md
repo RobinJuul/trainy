@@ -69,7 +69,7 @@ The advice works best after about four weeks of wearing the watch at night.
 
 - This app is not made or supported by Garmin. It uses an unofficial library, [garminconnect](https://github.com/cyberjunky/python-garminconnect), so it can stop working if Garmin changes something.
 - Simpler watches don't measure everything. Missing readings are left out.
-- The plan is made for people who run and lift. Distances are in kilometres.
+- The plan is made for people who run and lift. Distances and weights are in the units you chose in Garmin.
 - This is training guidance, not medical advice. Studies are quoted from their published summaries.
 
 ## For developers

@@ -182,7 +182,7 @@ def save(folder, login):
         "rhr": {"now": st.get("restingHeartRate"), "week": st.get("lastSevenDaysAvgRestingHeartRate")},
         "nights": nights,
         "me": {"age": (TODAY.year - born.year - ((TODAY.month, TODAY.day) < (born.month, born.day))) if born else None,
-               "sex": ud.get("gender"), "kg": ud["weight"] / 1000 if ud.get("weight") else None,
+               "sex": ud.get("gender"), "units": ud.get("measurementSystem"), "kg": ud["weight"] / 1000 if ud.get("weight") else None,
                "kgDate": ((lt.get("power") or {}).get("weightCreateTime") or "")[:10] or None,
                "maxHr": hz.get("maxHeartRateUsed"), "floors": [hz.get(f"zone{i}Floor") for i in range(1, 6)] if hz.get("zone5Floor") else None,
                "lthr": ud.get("lactateThresholdHeartRate"),

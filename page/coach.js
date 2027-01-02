@@ -41,11 +41,17 @@ const dm = s => new Date(s.slice(0, 10) + 'T12:00').toLocaleDateString('en-GB', 
 const ck = m => { m = ((Math.round(m) % 1440) + 1440) % 1440; return String(m / 60 | 0).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
 const hm = m => { m = Math.round(m); return m < 60 ? `${m}\u00a0min` : `${m / 60 | 0}\u00a0h\u00a0${String(m % 60).padStart(2, '0')}`; };
 const num = x => Math.round(x).toLocaleString('en-US'), one = x => String(+x.toFixed(1));
+// The units chosen in Garmin: metric, statute_us, or statute_uk, which is miles and pounds but climbs in metres.
+const units = me => {
+  const name = String((me && me.units) || 'metric'), miles = name.startsWith('statute'), feet = miles && !name.includes('uk');
+  return { miles, feet, dist: miles ? 1609.344 : 1000, d: miles ? 'mi' : 'km', each: miles ? 'mile' : 'km', lap: miles ? 'Mile' : 'Kilometre', m: feet ? 3.28084 : 1, up: feet ? 'ft' : 'm',
+    kg: miles ? 2.204623 : 1, w: miles ? 'lb' : 'kg', add: miles ? '5 lb' : '2.5 kg', body: kg => miles ? String(Math.round(kg * 2.204623)) : one(kg), protein: miles ? '0.73' : '1.6' };
+};
 const isRun = w => w.type.includes('running'), isStr = w => w.type === 'strength_training';
 
 function coach(D, opt) {
   opt = opt || {};
-  const today = dn(D.day), W = D.workouts || [], N = D.nights || [], me = D.me || {}, H = D.hrv || {}, R = D.readiness || {}, L = D.load || {}, E = D.endurance || {};
+  const today = dn(D.day), W = D.workouts || [], N = D.nights || [], me = D.me || {}, H = D.hrv || {}, R = D.readiness || {}, L = D.load || {}, E = D.endurance || {}, U = units(me);
   const since = n => W.filter(w => today - dn(w.start) < n);
   // ---- sleep
   const n7 = N.filter(n => today - dn(n.d) < 7), n14 = N.filter(n => today - dn(n.d) < 14);
@@ -70,7 +76,7 @@ function coach(D, opt) {
   const runs = W.filter(isRun), r28 = since(28).filter(isRun), s28 = since(28).filter(isStr), runWk = r28.length / 4, strWk = s28.length / 4;
   const z5 = sum(since(28).map(w => w.zones[4])) / 60 / 4, z5all = sum(W.map(w => w.zones[4])) / 60, topHr = Math.max(0, ...W.map(w => w.maxHr || 0));
   const zs = r28.reduce((a, w) => a.map((x, i) => x + w.zones[i]), [0, 0, 0, 0, 0]), easyShare = sum(zs) > 1800 ? sum(zs.slice(0, 3)) / sum(zs) * 100 : null;
-  const dist30 = W.filter(w => isRun(w) && today - dn(w.start) <= 30).map(w => (w.dist || 0) / 1000), longest = Math.max(0, ...dist30), cap = longest > 1 ? Math.floor(longest * 11) / 10 : null;
+  const dist30 = W.filter(w => isRun(w) && today - dn(w.start) <= 30).map(w => (w.dist || 0) / U.dist), longest = Math.max(0, ...dist30), cap = longest * U.dist > 1000 ? Math.floor(longest * 11) / 10 : null;
   const days = [...new Set(runs.map(w => dn(w.start)))].sort((a, b) => a - b), gaps = days.slice(1).map((d, i) => [d - days[i], days[i], d]);
   const gap = gaps.reduce((a, g) => g[0] > a[0] ? g : a, [0]), idle = days.length ? dn(D.synced || D.day) - days[days.length - 1] : null;
   const logged = s28.filter(w => (w.lifts || []).length).length;
@@ -100,9 +106,9 @@ function coach(D, opt) {
     why: `${ck(step)} is ${step === latest ? 'the latest bedtime that still gives you 7 hours' : 'your next step'} if you get up at ${ck(wake)}.${step > goal ? ` Your full need of ${hm(need)} means ${ck(goal)}.` : ''}`,
     how: [`Get up at ${ck(wake)} every day, so your body learns the rhythm.`, `Have your last coffee by ${ck(day.coffee)}, and any pre-workout drink by ${ck(day.pre)}.`, `Be in bed, phone away, by ${ck(day.inBed)}.`, step > goal ? `Then go 30 minutes earlier each week until you reach ${ck(goal)}.` : 'Hold this time on weekends too.'],
     gain: split && split.hrv[0] - split.hrv[1] >= 3 && split.score[0] > split.score[1] ? `Your own nights back this up. Asleep by ${ck(split.at)}: HRV ${num(split.hrv[0])}, sleep score ${num(split.score[0])}. Later: HRV ${num(split.hrv[1])}, score ${num(split.score[1])}.` : 'Losing sleep cut physical performance by 7.6% on average across 69 studies.', src: ['loss', 'caffeine', 'regular'] });
-  if (runWk < 2.5) add(.9, (3 - runWk) / 3, { id: 'runs', title: 'Run three times a week, every week', from: one(runWk), to: '3', unit: 'runs a week', brief: cap ? `Two easy, one hard, none over ${cap} km` : 'Two easy, one hard',
+  if (runWk < 2.5) add(.9, (3 - runWk) / 3, { id: 'runs', title: 'Run three times a week, every week', from: one(runWk), to: '3', unit: 'runs a week', brief: cap ? `Two easy, one hard, none over ${cap} ${U.d}` : 'Two easy, one hard',
     why: (gap[0] >= 14 ? `You didn’t run for ${gap[0]} days (${dm(iso(gap[1]))} to ${dm(iso(gap[2]))}), then ran ${days.filter(d => d >= gap[2]).length} times in ${today - gap[2] + 1} days.` : has(idle) ? `Your last run was ${idle === 0 ? 'today' : idle === 1 ? 'yesterday' : idle + ' days ago'}.` : 'You have no runs in the last 90 days.') + (voPeak && voPeak[1] - vo > .5 ? ` Your VO2 max has dropped from ${voPeak[1]} to ${vo} since ${dm(voPeak[0])}.` : ''),
-    how: ['Start with three runs of 30 to 45 minutes.', `Keep two of them easy: ${fmax ? easyTxt + ', ' : ''}able to talk in full sentences.`, cap ? `Keep every run under ${cap} km for now, 10% more than your recent longest.` : 'Add distance slowly: at most 10% over your longest recent run.'],
+    how: ['Start with three runs of 30 to 45 minutes.', `Keep two of them easy: ${fmax ? easyTxt + ', ' : ''}able to talk in full sentences.`, cap ? `Keep every run under ${cap} ${U.d} for now, 10% more than your recent longest.` : 'Add distance slowly: at most 10% over your longest recent run.'],
     gain: 'Runners who ran more often and further each week had faster marathons. Single runs that jump in length are the ones linked with injury.', src: ['volume', 'spike'] });
   if (z5 < 8) add(.75, (10 - z5) / 10, { id: 'hard', title: 'Make one run a week properly hard', from: one(z5), to: '10+', unit: 'zone 5 min a week', brief: `4 × 4 min at ${hardTxt}${state === 'green' ? '' : hrvLow ? ', once HRV is back in range' : ', once you are recovered'}`,
     why: (me.floors && z5all < 1 ? `You have spent no real time above ${me.floors[4]} bpm in 90 days.` : `You average ${one(z5)} minutes a week in zone 5.`) + (has(hb[0]) && hb[0] < hb[1] ? ` Garmin sees the same gap: your high-aerobic load is ${num(hb[0])}, and its target is ${num(hb[1])} to ${num(hb[2])}.` : ''),
@@ -110,7 +116,7 @@ function coach(D, opt) {
     gain: `Men who did this three times a week raised their VO2 max by 7.2% in 8 weeks.${vo ? ` For you that would be ${one(vo * 1.072)}, but expect less from once a week.` : ''}`, src: ['hiit', 'hiitMeta'] });
   if (strWk < 2 || logged < s28.length) add(.6, Math.max((2 - strWk) / 2, s28.length ? 1 - logged / s28.length : 1), { id: 'strength', title: strWk < 2 ? 'Lift twice a week and log every set' : 'Log every set you lift', from: one(strWk), to: '2', unit: 'sessions a week', brief: '3 sets of 5 to 8 reps, with the weight saved on your watch', ...(strWk >= 2 ? { from: String(logged), to: String(s28.length), unit: 'sessions with weights' } : {}),
     why: s28.length && logged < s28.length ? `${logged ? `Only ${logged}` : 'None'} of your ${s28.length} sessions in the last four weeks ${logged === 1 ? 'has' : 'have'} weights saved, so there is no way to see if you are getting stronger.` : 'Two sessions a week is the point where strength gains clearly improve.',
-    how: ['Main lifts: 3 sets of 5 to 8 reps, heavy enough that 8 is hard (about 80% of your maximum).', 'For size, reach at least 10 sets a week for each muscle.', 'Press the lap button after each set and enter the weight. Add 2.5 kg once you reach 8 reps in every set.', ...(protein ? [`Eat about ${protein} g of protein a day.`] : [])],
+    how: ['Main lifts: 3 sets of 5 to 8 reps, heavy enough that 8 is hard (about 80% of your maximum).', 'For size, reach at least 10 sets a week for each muscle.', `Press the lap button after each set and enter the weight. Add ${U.add} once you reach 8 reps in every set.`, ...(protein ? [`Eat about ${protein} g of protein a day.`] : [])],
     gain: 'Heavy loads, 2 to 3 sets and two or more sessions a week gave the best strength gains. Heavy lifting can also make your running more economical.', src: ['acsm', 'dose', 'protein', 'economy'] });
   if (lateN >= 3) add(.5, lateN / 8, { id: 'evening', title: 'Finish training earlier', from: String(lateN), to: '0', unit: 'late sessions', brief: `Be done by ${ck(day.train)}`, why: `For a ${ck(step)} bedtime, be done by ${ck(day.train)}.`, how: ['Move hard sessions to the afternoon.', 'If you can only train late, keep it light.'], gain: 'Exercise ending 4 hours or more before sleep showed no link with worse sleep.', src: ['late'] });
   P.sort((a, b) => b.rank - a.rank);
@@ -126,21 +132,21 @@ function coach(D, opt) {
   m('Endurance', 'Runs a week', 'Weekly', { now: one(runWk), goal: '3', v: runWk, zone: [3, 5], scale: [0, 5], status: st(runWk >= 2.75, runWk >= 2), how: 'Two easy runs and one hard one. Three a week is also what the interval study used.', src: ['volume', 'hiit'] });
   m('Endurance', 'Minutes in zone 5 a week', 'Weekly', { now: one(z5), goal: '10 or more', v: z5, zone: [10, 25], scale: [0, 25], status: st(z5 >= 9.5, z5 >= 5), how: `One session of 4 × 4 minutes at ${hardTxt}. Heart rate takes a minute or two to climb, so it shows up as roughly 10 minutes.`, src: ['hiit', 'hiitMeta'] });
   if (has(easyShare)) m('Endurance', 'Share of running that is easy', 'Weekly', { now: `${Math.round(easyShare)}%`, goal: 'about 80%', v: easyShare, zone: [75, 90], scale: [0, 100], status: st(easyShare >= 74, easyShare >= 60), how: `Zones 1 to 3${me.floors ? `, under ${me.floors[3]} bpm` : ''}. On easy days hold ${easyTxt}.`, src: ['easy'] });
-  if (cap) m('Endurance', 'Longest run', 'Before every long run', { now: `${one(longest)} km`, goal: `next at most ${cap} km`, v: longest, zone: [0, cap], scale: [0, cap * 1.5], status: 'limit', how: 'This is a limit, not a goal: 10% over your longest run of the last 30 days.', src: ['spike'] });
+  if (cap) m('Endurance', 'Longest run', 'Before every long run', { now: `${one(longest)} ${U.d}`, goal: `next at most ${cap} ${U.d}`, v: longest, zone: [0, cap], scale: [0, cap * 1.5], status: 'limit', how: 'This is a limit, not a goal: 10% over your longest run of the last 30 days.', src: ['spike'] });
   if (vo) m('Endurance', 'VO2 max', 'Monthly', { now: one(vo), goal: one(voGoal), v: vo, zone: [voGoal, Math.max(voGoal + 6, vo + 2)], scale: [Math.min(35, Math.floor(vo) - 5), Math.max(voGoal + 6, vo + 2)], status: st(vo >= voGoal, vo >= voGoal - 2), how: `${rated ? `${voGoal} is where Garmin’s ${['“good”', '“excellent”', '“superior”'][level]} rating starts for ${me.sex === 'MALE' ? 'men' : 'women'} aged ${decade * 10} to ${decade * 10 + 9}.` : 'Your best in the last 90 days.'}${voPeak && voPeak[1] - vo > .5 ? ` First get back to ${voPeak[1]}, where you were on ${dm(voPeak[0])}.` : ''}`, src: ['garminVo2', 'hiit'] });
   if (E.score) m('Endurance', 'Endurance score', 'Monthly', { now: num(E.score), goal: nextTier ? num(nextTier[1]) : 'hold', v: E.score, zone: [nextTier ? nextTier[1] : E.score, E.max], scale: [E.min, Math.min(E.max, (nextTier ? nextTier[1] : E.score) + 1500)], status: st(!nextTier, nextTier && nextTier[1] - E.score < 100), how: nextTier ? `${num(nextTier[1])} is where Garmin’s “${nextTier[0]}” level starts. It follows from the numbers above, so don’t chase it directly.` : 'You are at Garmin’s top level.', src: [] });
   m('Strength', 'Strength sessions a week', 'Weekly', { now: one(strWk), goal: '2 or more', v: strWk, zone: [2, 4], scale: [0, 4], status: st(strWk >= 2, strWk >= 1.5), how: 'Running on the same day is fine for strength and size. For jumps and sprints, do the two in separate sessions.', src: ['acsm', 'both'] });
   m('Strength', 'Sessions with weights saved', 'After every session', { now: `${logged} of ${s28.length}`, goal: 'all', v: s28.length ? logged / s28.length * 100 : 0, zone: [95, 100], scale: [0, 100], status: s28.length ? st(logged === s28.length, logged / s28.length >= .6) : 'off', how: 'Lap button after each set, then the weight. The two rows below can’t be measured without it.', src: [] });
-  m('Strength', 'Weight on your main lifts', 'Every session', { now: 'Not logged', goal: '80% of max, 3 × 5 to 8', status: 'none', how: 'Add 2.5 kg when you reach 8 reps in every set. You don’t need to train to failure.', src: ['acsm', 'dose'] });
+  m('Strength', 'Weight on your main lifts', 'Every session', { now: 'Not logged', goal: '80% of max, 3 × 5 to 8', status: 'none', how: `Add ${U.add} when you reach 8 reps in every set. You don’t need to train to failure.`, src: ['acsm', 'dose'] });
   m('Strength', 'Sets for each muscle', 'Weekly', { now: 'Not logged', goal: '10 or more', status: 'none', how: 'Spread over two sessions. More still helps, but each extra set adds less.', src: ['acsm', 'dose'] });
-  if (protein) m('Strength', 'Protein a day', 'Daily', { now: 'Not tracked', goal: `${protein} g`, status: 'none', how: `1.6 g for each of your ${one(me.kg)} kg.${kgOld ? ` That weight is from ${dm(me.kgDate)}, so update it in Garmin if it has changed.` : ''}`, src: ['protein'] });
+  if (protein) m('Strength', 'Protein a day', 'Daily', { now: 'Not tracked', goal: `${protein} g`, status: 'none', how: `${U.protein} g for each of your ${U.body(me.kg)} ${U.w}.${kgOld ? ` That weight is from ${dm(me.kgDate)}, so update it in Garmin if it has changed.` : ''}`, src: ['protein'] });
 
   // ---- the next seven days
   const plan = [], ready = state === 'green', A = 'Squat, bench press, row', B = 'Deadlift, overhead press, pull-up', longTo = Math.min(75, Math.max(45, Math.round((avg(r28.map(w => w.dur / 60)) || 40) / 5) * 5 + 5));
   for (let i = 1; i <= 7; i++) {
     const d = today + i, wd = new Date(d * 864e5).getUTCDay(), resting = state === 'red' && (fullDay ? d < fullDay : i === 1);
     const S = resting ? ['rest', 'Rest', 'A walk is fine. Put the effort into sleep.']
-      : [ready ? ['run', 'Long easy run', `${longTo} min at ${easyTxt}${cap ? `, at most ${cap} km` : ''}.`] : ['run', 'Short easy run', `30 min at ${easyTxt}. Walk if it feels hard.`],
+      : [ready ? ['run', 'Long easy run', `${longTo} min at ${easyTxt}${cap ? `, at most ${cap} ${U.d}` : ''}.`] : ['run', 'Short easy run', `30 min at ${easyTxt}. Walk if it feels hard.`],
         ['str', 'Strength A', `${A}. ${ready ? '3' : '2 to 3'} sets of 5 to 8 reps.`], ['run', 'Easy run', `40 min at ${easyTxt}.`], ['rest', 'Rest', 'Keep legs fresh for tomorrow’s intervals.'],
         ['hard', ready ? 'Intervals' : 'Intervals, if recovered', `4 × 4 min at ${hardTxt}, 3 min easy between.${ready ? '' : ` Only if ${hrvLow ? `HRV is back above ${lo}` : 'you feel recovered'}. If not, run 40 min easy.`}`],
         ['str', 'Strength B', `${B}. 3 sets of 5 to 8 reps.`], ['rest', 'Rest', 'Sleep as long as you need.']][wd];
@@ -149,15 +155,15 @@ function coach(D, opt) {
 
   // ---- one line of coaching for a workout
   const review = w => {
-    const o = [], z = w.zones, t = sum(z), km = (w.dist || 0) / 1000, id = dn(w.start);
+    const o = [], z = w.zones, t = sum(z), far = (w.dist || 0) > 1000, km = (w.dist || 0) / U.dist, id = dn(w.start);
     if (isRun(w)) {
       if (t > 600) { const fl = me.floors || [];
         if (z[4] >= 480) o.push(`Real interval work: ${Math.round(z[4] / 60)} minutes in zone 5. Follow it with an easy day.`);
         else if (z[3] / t > .35) o.push(`This was a tempo run: ${Math.round(z[3] / 60)} of ${Math.round(t / 60)} minutes in zone 4${fl[3] ? ` (${fl[3]} to ${fl[4]} bpm)` : ''}. It costs a lot of recovery, so count it as your hard run. For bigger VO2 max gains, swap it for 4 × 4 minutes at ${hardTxt}.`);
         else o.push(`Good easy run: ${Math.round(sum(z.slice(0, 3)) / t * 100)}% of it in zones 1 to 3.${w.hr > easyHi ? '' : ' This is how most of your runs should look.'}`); }
-      const before = runs.filter(x => x !== w && x.start < w.start && id - dn(x.start) <= 30 && x.dist > 1000).map(x => x.dist / 1000), mx = Math.max(0, ...before);
-      if (km > 1 && mx && km > mx * 1.1) o.push(`It was ${Math.round((km / mx - 1) * 100)}% longer than your longest run in the 30 days before (${one(mx)} km). Keep jumps under 10%.`);
-      else if (km > 1 && !mx && id - dn(W[W.length - 1].start) > 30) o.push('It was your first outdoor run in over 30 days, so the distance was a jump in itself.');
+      const before = runs.filter(x => x !== w && x.start < w.start && id - dn(x.start) <= 30 && x.dist > 1000).map(x => x.dist / U.dist), mx = Math.max(0, ...before);
+      if (far && mx && km > mx * 1.1) o.push(`It was ${Math.round((km / mx - 1) * 100)}% longer than your longest run in the 30 days before (${one(mx)} ${U.d}). Keep jumps under 10%.`);
+      else if (far && !mx && id - dn(W[W.length - 1].start) > 30) o.push('It was your first outdoor run in over 30 days, so the distance was a jump in itself.');
     } else if (isStr(w)) o.push((w.lifts || []).length ? 'Weights are saved, so you can compare each lift with last time.' : `Saved as ${w.sets > 1 ? w.sets + ' sets' : 'one long set'} with no weights, so it can’t show progress. Press lap after each set and enter the weight.`);
     else o.push('This adds to your training load, but not to your running or strength targets.');
     const e = ends.find(x => x.w === w); if (e && e.gap < 240) o.push(`It ended ${one(e.gap / 60)} hours before you fell asleep. Aim for 4.`);
@@ -166,7 +172,7 @@ function coach(D, opt) {
   const cautions = []; if (fmax) cautions.push(`The heart rate targets assume your maximum is ${fmax}, as set in Garmin.${topHr ? ` Your highest in the last 90 days is ${Math.round(topHr)}.` : ''} If an all-out last interval stays well below ${hardLo}, lower the maximum in Garmin and these targets follow.`);
   return { verdict, state, why, day, need, sleep7, bed7, split, lowDays, priorities: P, metrics: M, plan, review, cautions, cap, hrvRange: [lo, hi], runWk, z5, strWk, logged, str: s28.length };
 }
-coach.SRC = SRC; coach.fmt = { ck, hm, num, one, dm, avg };
+coach.units = units; coach.SRC = SRC; coach.fmt = { ck, hm, num, one, dm, avg };
 root.coach = coach;
 if (typeof module !== 'undefined') module.exports = coach;
 })(typeof window !== 'undefined' ? window : globalThis);
