@@ -6,6 +6,7 @@ Versions follow [Semantic Versioning](https://semver.org). Before a release ther
 
 - **Added:** release candidates. Someone who runs one is told about the next one, and everyone else only about releases. The version is at the bottom of the page.
 - **Added:** miles and pounds. Trainy uses the units chosen in Garmin: Metric, Statute or Statute UK.
+- **Fixed:** some hard runs were called good easy runs. Zones 4 and 5 now count together, and a run between easy and hard gets its own comment.
 - **Fixed:** after midnight, Body Battery, readiness, training load and resting heart rate were empty until the watch synced. Trainy now shows the day before until then, and says so.
 
 ## [0.1.0] - 2027-01-02

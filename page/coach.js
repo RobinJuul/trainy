@@ -157,9 +157,13 @@ function coach(D, opt) {
   const review = w => {
     const o = [], z = w.zones, t = sum(z), far = (w.dist || 0) > 1000, km = (w.dist || 0) / U.dist, id = dn(w.start);
     if (isRun(w)) {
-      if (t > 600) { const fl = me.floors || [];
+      // Hard means zones 4 and 5 together: up to a fifth is still an easy run, more than 35% is a hard one.
+      // In between, 5 minutes in zone 5 make it hard too: intervals often show up as little more than that.
+      if (t > 600) { const fl = me.floors || [], hard = (z[3] + z[4]) / t, mins = `${Math.round((z[3] + z[4]) / 60)} of ${Math.round(t / 60)} minutes in zones 4 and 5`;
         if (z[4] >= 480) o.push(`Real interval work: ${Math.round(z[4] / 60)} minutes in zone 5. Follow it with an easy day.`);
         else if (z[3] / t > .35) o.push(`This was a tempo run: ${Math.round(z[3] / 60)} of ${Math.round(t / 60)} minutes in zone 4${fl[3] ? ` (${fl[3]} to ${fl[4]} bpm)` : ''}. It costs a lot of recovery, so count it as your hard run. For bigger VO2 max gains, swap it for 4 × 4 minutes at ${hardTxt}.`);
+        else if (hard > .35 || (hard > .2 && z[4] >= 300)) o.push(`This was a hard run: ${mins}. Count it as your hard run of the week, and follow it with an easy day.`);
+        else if (hard > .2) o.push(`In between: ${mins}. That is too much for an easy run and too little for a hard one. On easy days hold ${easyTxt}.`);
         else o.push(`Good easy run: ${Math.round(sum(z.slice(0, 3)) / t * 100)}% of it in zones 1 to 3.${w.hr > easyHi ? '' : ' This is how most of your runs should look.'}`); }
       const before = runs.filter(x => x !== w && x.start < w.start && id - dn(x.start) <= 30 && x.dist > 1000).map(x => x.dist / U.dist), mx = Math.max(0, ...before);
       if (far && mx && km > mx * 1.1) o.push(`It was ${Math.round((km / mx - 1) * 100)}% longer than your longest run in the 30 days before (${one(mx)} ${U.d}). Keep jumps under 10%.`);
